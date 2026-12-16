@@ -1,6 +1,6 @@
 // Service worker : garde l'appli en cache pour qu'elle marche hors-ligne.
 // Change VERSION à chaque mise à jour pour que les téléphones récupèrent la nouvelle version.
-const VERSION = 'boost-v0.8';
+const VERSION = 'boost-v0.9';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

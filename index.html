@@ -205,6 +205,12 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+.bk-status{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;margin-bottom:14px}
+.bk-status .em{font-size:24px}.bk-status b{display:block;font-size:14px}.bk-status span{font-size:12.5px;color:var(--mut)}
+.bk-status.ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25)}.bk-status.warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3)}
+.snap{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.snap:last-child{border-bottom:0}.snap div{flex:1;min-width:0}.snap b{display:block;font-weight:600;font-size:13.5px}.snap span{color:var(--mut);font-size:12px}
+.snap .btn{padding:7px 12px;font-size:12.5px}
 .checkin{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border-radius:var(--r);padding:14px 18px;margin-bottom:16px;background:linear-gradient(135deg,rgba(129,140,248,.14),rgba(129,140,248,.03));border:1px solid rgba(129,140,248,.35);transition:.2s var(--ease);animation:in .5s var(--ease)}
 .checkin:hover{transform:translateY(-1px);border-color:rgba(129,140,248,.6)}
 .checkin .em{font-size:26px}.checkin div{flex:1}.checkin b{display:block;font-size:15px}.checkin span{font-size:13px;color:var(--mut)}
@@ -452,7 +458,8 @@ function trackGoals() {
     if (l && l[1] === g.current) return; if (l && l[0] === t) l[1] = g.current; else g.hist.push([t, g.current]);
     if (g.hist.length > 120) g.hist.splice(1, g.hist.length - 120); });
 }
-const save = () => { trackGoals(); store.setItem(KEY, JSON.stringify(S)); };
+let FIRST_PENDING = FIRST, SNAP_DAY = null; // déclarés avant le premier save()
+const save = () => { trackGoals(); store.setItem(KEY, JSON.stringify(S)); if (typeof autoSnap === 'function') autoSnap(); };
 const DEFAULT_BUDGETS = { Logement: 800, Courses: 400, Transport: 90, Restaurants: 150, Loisirs: 150, Santé: 50, Abonnements: 50, Shopping: 120, Autre: 80 };
 const DEFAULT_REMINDERS = [
   { id: 'matin', on: true, time: '08:00', freq: 'daily', view: 'dashboard', title: '☀️ Boost : lance ta journée', text: "Fais ton check-in sommeil, puis jette un œil à tes objectifs du jour." },
@@ -600,6 +607,7 @@ function nudges() {
   if (h >= 20 && !S.tx.some(x => x.date === t && !x.rec)) out.push(['🧾', 'Des dépenses aujourd’hui ?', 'Note-les maintenant tant que tu t’en souviens.', 'finances']);
   if (now.getDay() === 0 && h >= 16 && !S.reviews[weekStart(t)]) out.push(['📊', 'C’est dimanche : fais ton bilan', 'Victoire + intention pour la semaine prochaine (+50 XP).', 'bilan']);
   if (now.getDay() === 1 && !S.reviews[addDays(weekStart(t), -7)] && weekReport(addDays(weekStart(t), -7)).elapsed) out.push(['📊', 'Tu n’as pas fait le bilan de la semaine dernière', 'Il n’est pas trop tard : 2 minutes suffisent.', 'bilan-prev']);
+  if (backupDue()) out.unshift(['☁️', S.lastBackup ? `Dernière sauvegarde ${ago(S.lastBackup)}` : 'Mets tes données à l’abri', '1 tap pour sauvegarder dans iCloud. Si tu perds ton téléphone, tu ne perds rien.', 'backup']);
   return out.slice(0, 2);
 }
 
@@ -866,6 +874,49 @@ function checkinModal() {
       toast(first ? `😴 +5 XP · Nuit de ${fh(sleepHours(f.bed, f.wake))} notée` : '✏️ Check-in modifié'); });
 }
 
+/* ---------- Sauvegarde ---------- */
+const summary = d => [`${(d.tx || []).length} transactions`, `${(d.goals || []).length} objectifs`, `${(d.workouts || []).length} séances`, `${Object.keys(d.checkins || {}).length} nuits`].join(' · ');
+const ago = ts => { const n = Math.floor((Date.now() - ts) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} jours`; };
+const fdt = ts => new Date(ts).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+// Copies automatiques dans IndexedDB (plus de place que localStorage)
+let DBP = null;
+function db() { return DBP ??= new Promise((ok, ko) => { try { const r = indexedDB.open('boost-db', 1); r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); }
+async function snapAll() { try { const d = await db(); return await new Promise((ok, ko) => { const r = d.transaction('snaps').objectStore('snaps').getAll(); r.onsuccess = () => ok(r.result.sort((a, b) => b.id - a.id)); r.onerror = () => ko(r.error); }); } catch { return null; } }
+async function snapAdd(reason = 'auto') {
+  try {
+    const d = await db(), all = await snapAll() || [], t = today();
+    if (reason === 'auto' && all.some(x => x.reason === 'auto' && x.date === t)) return;
+    const st = d.transaction('snaps', 'readwrite').objectStore('snaps');
+    st.put({ id: Date.now(), date: t, reason, summary: summary(S), data: JSON.stringify(S) });
+    // On garde 14 copies quotidiennes et les 6 dernières copies « de sécurité »
+    const autos = all.filter(x => x.reason === 'auto'), others = all.filter(x => x.reason !== 'auto');
+    [...autos.slice(reason === 'auto' ? 13 : 14), ...others.slice(reason === 'auto' ? 6 : 5)].forEach(x => st.delete(x.id));
+  } catch { }
+}
+function autoSnap() { if (SNAP_DAY === today() || FIRST_PENDING) return; SNAP_DAY = today(); snapAdd('auto'); }
+async function backupNow() {
+  const json = JSON.stringify({ ...S, savedAt: Date.now() }, null, 2), name = `boost-sauvegarde-${today()}.json`;
+  const done = () => { S.lastBackup = Date.now(); save(); render(false); toast('☁️ Sauvegarde faite, bravo !'); };
+  try {
+    const file = new File([json], name, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Sauvegarde Boost' }); return done(); }
+  } catch (e) { if (e?.name === 'AbortError') return toast('Sauvegarde annulée'); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name; a.click(); done();
+}
+function backupDue() { const ev = S.backupEvery || 7, n = S.lastBackup ? (Date.now() - S.lastBackup) / 864e5 : null; const has = S.tx.length + S.workouts.length + Object.keys(S.checkins || {}).length >= 10; return has && (n === null || n >= ev); }
+function restoreData(d, label) {
+  if (!d || !Array.isArray(d.tx) || !Array.isArray(d.goals) || !Array.isArray(d.habits)) return toast('❌ Fichier invalide');
+  if (!confirm(`Restaurer ${label} ?\n\n${summary(d)}\n\nTes données actuelles seront remplacées. Une copie est gardée au cas où (Réglages → Copies automatiques).`)) return;
+  snapAdd('Avant restauration').then(() => { const lb = S.lastBackup; S = { budgets: {}, name: 'toi', ...d }; delete S.savedAt; S.lastBackup ??= lb; migrate(); save(); render(); toast('♻️ Données restaurées'); });
+}
+async function fillSnaps() {
+  const el = document.getElementById('snaps'); if (!el) return;
+  const all = await snapAll();
+  if (all === null) { el.innerHTML = '<p class="mut" style="font-size:13px">Les copies automatiques ne sont pas disponibles dans ce navigateur.</p>'; return; }
+  el.innerHTML = all.length ? all.slice(0, 20).map(x => `<div class="snap"><div><b>${x.reason === 'auto' ? '🕒 Copie du jour' : '🛟 ' + esc(x.reason)}</b><span>${fdt(x.id)} · ${esc(x.summary)}</span></div><button class="btn btn-g" data-act="snap-restore" data-id="${x.id}">Restaurer</button></div>`).join('')
+    : '<p class="mut" style="font-size:13px">La première copie sera faite automatiquement aujourd’hui.</p>';
+}
+
 /* ---------- Prévisions ---------- */
 const daysInMonth = m => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); };
 function forecast() {
@@ -985,13 +1036,14 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.8</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.9</div>`;
 }
 function render(anim = true) {
   migrate();
   renderNav();
   const html = { dashboard: vDashboard, bilan: vBilan, finances: vFinances, sport: vSport, goals: vGoals, habits: vHabits, settings: vSettings }[view]();
   $('#main').innerHTML = `<div class="${anim ? 'view' : ''}">${html}</div>`;
+  if (view === 'settings') fillSnaps();
 }
 function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; try { history.replaceState(null, '', v === 'dashboard' ? location.pathname : '#' + v); } catch {} render(); scrollTo({ top: 0, behavior: 'smooth' }); }
 
@@ -1235,12 +1287,23 @@ function vSettings() {
       <p class="dim" style="font-size:12px;margin-top:10px">Si tu changes les heures, supprime d'abord les anciens rappels de ton calendrier, puis ajoute à nouveau.</p>
     </div>
     <div class="card">
+      <div class="card-h"><h3>🛡️ Sauvegarde</h3></div>
+      ${(() => { const due = backupDue(); return `<div class="bk-status ${S.lastBackup && !due ? 'ok' : 'warn'}"><span class="em">${S.lastBackup && !due ? '☁️' : '⚠️'}</span><div><b>${S.lastBackup ? 'Dernière sauvegarde ' + ago(S.lastBackup) : 'Aucune sauvegarde pour l’instant'}</b><span>${S.lastBackup && !due ? 'Tes données sont à l’abri.' : 'Si tu perds ton téléphone, tes données sont perdues. Mets-les à l’abri dans iCloud.'}</span></div></div>`; })()}
+      <button class="btn btn-p" data-act="backup" style="width:100%;justify-content:center;margin-bottom:10px">☁️ Sauvegarder maintenant</button>
+      <ol class="steps" style="margin-top:0;margin-bottom:12px"><li>Dans le menu de partage, choisis <b>« Enregistrer dans Fichiers »</b>.</li><li>Choisis <b>iCloud Drive</b> (crée un dossier « Boost » la première fois), puis <b>Enregistrer</b>.</li><li>Pour récupérer tes données : <b>Restaurer depuis un fichier</b> ci-dessous.</li></ol>
+      <div class="field" style="margin-bottom:6px"><label>Me rappeler de sauvegarder</label><select class="inp" data-backup-every>${[[1, 'Chaque jour'], [3, 'Tous les 3 jours'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois']].map(([v, l]) => `<option value="${v}" ${(S.backupEvery || 7) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>🕒 Copies automatiques</h3><span class="mut" style="font-size:12px">sur cet appareil</span></div>
+      <p class="mut" style="font-size:13px;margin-bottom:8px">Boost garde une copie par jour (14 jours) et une copie avant chaque import ou remise à zéro. Pratique en cas de fausse manip.</p>
+      <div id="snaps"><p class="mut" style="font-size:13px">Chargement…</p></div>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>Tes données</h3></div>
-      <p class="mut" style="font-size:14px;margin-bottom:16px">Tout est enregistré dans ce navigateur, sur cet appareil. Fais une sauvegarde de temps en temps.</p>
+      <p class="mut" style="font-size:14px;margin-bottom:16px">Tout est enregistré sur cet appareil, rien n'est envoyé sur internet.</p>
       <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
         ${Object.keys(S.catRules).length ? `<button class="btn btn-g" data-act="clear-rules">🧠 Oublier les catégories apprises (${Object.keys(S.catRules).length})</button>` : ''}
-        <button class="btn btn-g" data-act="export">⬇️ Exporter une sauvegarde (.json)</button>
-        <label class="btn btn-g" style="cursor:pointer">⬆️ Importer une sauvegarde<input type="file" accept=".json" id="imp" hidden></label>
+        <label class="btn btn-g" style="cursor:pointer">♻️ Restaurer depuis un fichier<input type="file" accept=".json,application/json" id="imp" hidden></label>
         <button class="btn btn-g" data-act="demo">✨ Recharger les données d'exemple</button>
         <button class="btn btn-d" data-act="wipe">🗑️ Tout effacer et partir de zéro</button>
       </div>
@@ -1339,7 +1402,7 @@ function onboarding() {
     const b = e.target.closest('[data-onb]'); if (!b) return;
     const name = $('#onb-name').value.trim();
     if (b.dataset.onb === 'fresh') S = fresh(name); else { S = demo(); S.name = name || 'toi'; }
-    save(); view = 'dashboard'; render(); o.remove(); toast(`🚀 C'est parti${name ? ', ' + name : ''} !`);
+    FIRST_PENDING = false; save(); view = 'dashboard'; render(); o.remove(); toast(`🚀 C'est parti${name ? ', ' + name : ''} !`);
   });
 }
 
@@ -1397,6 +1460,7 @@ function renderImport() {
 }
 function importDo() {
   const sel = IMP.items.filter(x => x.on); if (!sel.length) return;
+  snapAdd(`Avant import ${IMP.name}`.slice(0, 60));
   sel.forEach(x => S.tx.push({ id: uid(), type: x.type, amount: Math.abs(x.amount), cat: x.cat, label: x.label, date: x.date, imp: true, raw: x.raw }));
   FM = sel.map(x => x.date).sort().pop().slice(0, 7); FF = 'all';
   save(); importClose(); view = 'finances'; render(); toast(`📥 ${sel.length} opération${sel.length > 1 ? 's' : ''} importée${sel.length > 1 ? 's' : ''}`);
@@ -1439,10 +1503,11 @@ document.addEventListener('click', e => {
     case 'imp-all': { const all = IMP.items.every(x => x.on); IMP.items.forEach(x => x.on = !all); return renderImport(); }
     case 'imp-do': return importDo();
     case 'clear-rules': if (confirm('Oublier toutes les catégories apprises lors des imports ?')) { S.catRules = {}; save(); render(false); toast('🧠 Catégories apprises oubliées'); } return;
-    case 'nudge': if (v === 'checkin') return checkinModal(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
-    case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `boost-sauvegarde-${today()}.json`; a.click(); return toast('⬇️ Sauvegarde téléchargée'); }
-    case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?")) { S = demo(); save(); render(); toast('✨ Données d\'exemple chargées'); } return;
-    case 'wipe': if (confirm('Tout effacer ? Cette action est définitive (pense à exporter avant).')) { S = { name: S.name, tx: [], goals: [], habits: [], workouts: [], recurring: [], budgets: S.budgets }; save(); render(); toast('Espace remis à zéro'); } return;
+    case 'nudge': if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
+    case 'backup': case 'export': return backupNow();
+    case 'snap-restore': snapAll().then(all => { const x = (all || []).find(y => y.id === +id); if (x) restoreData(JSON.parse(x.data), `la copie du ${fdt(x.id)}`); }); return;
+    case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).")) snapAdd('Avant données d’exemple').then(() => { const lb = S.lastBackup; S = demo(); S.lastBackup = lb; save(); render(); toast('✨ Données d\'exemple chargées'); }); return;
+    case 'wipe': if (confirm('Tout effacer et repartir de zéro ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).')) snapAdd('Avant remise à zéro').then(() => { S = { name: S.name, tx: [], goals: [], habits: [], workouts: [], recurring: [], budgets: S.budgets, reminders: S.reminders, lastBackup: S.lastBackup }; save(); render(); toast('Espace remis à zéro'); }); return;
   }
 });
 document.addEventListener('submit', e => {
@@ -1476,17 +1541,18 @@ document.addEventListener('change', e => {
   if (t.dataset.impMap) { IMP.map[t.dataset.impMap] = +t.value; if (t.dataset.impMap === 'amount' && +t.value >= 0) { IMP.map.debit = -1; IMP.map.credit = -1; } if ((t.dataset.impMap === 'debit' || t.dataset.impMap === 'credit') && +t.value >= 0) IMP.map.amount = -1;
     IMP.raw = rowsToTx(IMP.det.data, IMP.map); buildItems(); return renderImport(); }
 });
+document.addEventListener('change', e => { if (e.target.matches('[data-backup-every]')) { S.backupEvery = +e.target.value; save(); render(false); toast('🔔 Rappel de sauvegarde mis à jour'); } });
 document.addEventListener('input', e => { if (e.target.name === 'bed' || e.target.name === 'wake') { const f = e.target.form, el = document.getElementById('sl-dur'); if (f && el) el.innerHTML = `Nuit de <b>${fh(sleepHours(f.bed.value, f.wake.value))}</b>`; } });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS_KEYS().includes(h) && h !== view) { view = h; render(); } });
 document.addEventListener('change', e => {
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
-  e.target.files[0].text().then(t => { try { const d = JSON.parse(t); if (!Array.isArray(d.tx) || !Array.isArray(d.goals) || !Array.isArray(d.habits)) throw 0; S = { budgets: {}, name: 'toi', ...d }; migrate(); save(); render(); toast('⬆️ Sauvegarde importée'); } catch { toast('❌ Fichier invalide'); } });
+  const f = e.target; f.files[0].text().then(t => { let d; try { d = JSON.parse(t); } catch { return toast('❌ Fichier invalide'); } restoreData(d, d.savedAt ? `la sauvegarde du ${fdt(d.savedAt)}` : 'cette sauvegarde'); f.value = ''; });
 });
 
 $('.fab').innerHTML = ic('plus');
 render();
 if (FIRST) onboarding();
-else if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`);
+else { autoSnap(); if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`); }
 
 /* ---------- Mode hors-ligne / installation ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
