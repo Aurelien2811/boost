@@ -206,6 +206,19 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Patrimoine ----- */
+.tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin:-8px 0 18px}
+.tabs button{padding:8px 16px;border-radius:9px;font-weight:600;font-size:14px;color:var(--mut);transition:.2s var(--ease)}
+.tabs button.on{background:var(--card2);color:var(--txt);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.nw{display:grid;grid-template-columns:1fr 1.5fr;gap:22px;align-items:center}
+.nw-big{font-size:clamp(32px,4.4vw,46px);font-weight:700;letter-spacing:-.035em;margin:2px 0 8px}
+.acc{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.acc:last-child{border-bottom:0}.acc .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none}
+.acc .info{flex:1;min-width:0}.acc .info b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc .info span{font-size:12px;color:var(--mut)}
+.acc .val{text-align:right}.acc .val b{display:block;font-weight:700}.acc .val span{font-size:11.5px}
+.acc-btns{display:flex;gap:2px}
+.acc{cursor:pointer}.acc .info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:820px){.nw{grid-template-columns:1fr;gap:12px}.acc-btns .upd{display:none}.acc .val{white-space:nowrap}}
 /* ----- Badges & défis ----- */
 .chals{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .chal{background:var(--sub);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px}
@@ -515,10 +528,12 @@ function demo() {
       { id: uid(), area: 'sport', title: 'Atteindre 75 kg', current: 3.2, target: 6, unit: 'kg perdus', step: .5, deadline: addDays(t0, 90) },
       { id: uid(), area: 'pro', title: "Lancer la v1 de mon appli", current: 35, target: 100, unit: '%', step: 5, deadline: addDays(t0, 75) },
       { id: uid(), area: 'pro', title: 'Lire 12 livres business', current: 7, target: 12, unit: 'livres', step: 1, deadline: addDays(t0, 200) },
-      { id: uid(), area: 'finance', title: 'Épargne de précaution', current: 4200, target: 10000, unit: '€', step: 100, deadline: addDays(t0, 300) },
-      { id: uid(), area: 'finance', title: 'Investir en ETF', current: 1500, target: 5000, unit: '€', step: 100, deadline: addDays(t0, 365) },
+      { id: uid(), area: 'finance', title: 'Épargne de précaution', account: 'acc-epargne', current: 4200, target: 10000, unit: '€', step: 100, deadline: addDays(t0, 300) },
+      { id: uid(), area: 'finance', title: 'Investir en ETF', account: 'acc-invest', current: 1500, target: 5000, unit: '€', step: 100, deadline: addDays(t0, 365) },
     ].map(g => ({ ...g, hist: [[addDays(t0, -42), Math.round(g.current * .6 * 10) / 10], [addDays(t0, -20), Math.round(g.current * .82 * 10) / 10], [t0, g.current]] })),
     habits, workouts, recurring,
+    accounts: (() => { const mk = (name, type, vals) => ({ id: 'acc-' + type, name, type, hist: vals.map((v, i) => [shiftMonth(m0, i - vals.length + 1) + (i === vals.length - 1 ? t0.slice(7) : '-01'), v]) });
+      return [mk('Compte courant', 'courant', [1520, 1310, 1880, 1460, 1720, 1840]), mk('Livret A', 'epargne', [3100, 3300, 3500, 3750, 4000, 4200]), mk('PEA (ETF monde)', 'invest', [800, 950, 1040, 1180, 1350, 1500]), mk('Crypto', 'crypto', [260, 410, 330, 290, 350, 320])]; })(),
     challenges: [{ id: uid(), tpl: 'sport10', start: addDays(t0, -12), end: addDays(t0, 17), status: 'active' }, { id: uid(), tpl: 'checkin7', start: addDays(t0, -30), end: addDays(t0, -24), status: 'won', at: addDays(t0, -24) }],
     checkins: (() => { const c = {}; for (let d = 1; d < 40; d++) { if (rnd() < .15) continue; const sl = Math.round((5.5 + rnd() * 3) * 2) / 2; const bedM = 22 * 60 + Math.round(rnd() * 120), wakeM = (bedM + sl * 60) % 1440;
       const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -546,7 +561,12 @@ const DEFAULT_REMINDERS = [
   { id: 'bilan', on: true, time: '19:00', freq: 'weekly', view: 'bilan', title: '📊 Boost : ton bilan de la semaine', text: 'Fais le point et fixe ton intention pour la semaine prochaine (+50 XP).' },
 ];
 const REM_LABEL = { matin: 'Matin', sport: 'Sport', soir: 'Soir', bilan: 'Bilan du dimanche' };
-function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; }
+function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= [];
+  // Garde-fous : données venant d'un fichier ou d'une ancienne version
+  S.tx = S.tx.filter(t => t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && isFinite(+t.amount)).map(t => (t.amount = Math.abs(+t.amount), t.type = t.type === 'in' ? 'in' : 'out', t.cat ??= 'Autre', t));
+  S.goals.forEach(g => { g.current = +g.current || 0; g.target = +g.target || 0; g.step = +g.step || 1; g.area = AREAS[g.area] ? g.area : 'pro'; });
+  S.habits.forEach(h => h.log ??= {}); S.workouts = S.workouts.filter(w => w && w.date);
+}
 function fresh(name) {
   return { name: name || 'toi', tx: [], goals: [], workouts: [], recurring: [], budgets: { ...DEFAULT_BUDGETS },
     habits: [['Séance de sport', '💪'], ['Lire 20 minutes', '📚'], ['Coucher avant 23h', '🌙']].map(([n, e]) => ({ id: uid(), name: n, em: e, log: {} })) };
@@ -571,7 +591,7 @@ save();
 const monthTx = m => S.tx.filter(t => t.date.slice(0, 7) === m);
 function sums(list) { let inc = 0, exp = 0; list.forEach(t => t.type === 'in' ? inc += t.amount : exp += t.amount); return { inc, exp, net: inc - exp }; }
 function byCat(m) { const o = {}; monthTx(m).filter(t => t.type === 'out').forEach(t => o[t.cat] = (o[t.cat] || 0) + t.amount); return Object.entries(o).sort((a, b) => b[1] - a[1]); }
-const pct = g => clamp(Math.round(g.current / g.target * 100), 0, 100);
+const pct = g => !(+g.target > 0) ? (+g.current > 0 ? 100 : 0) : clamp(Math.round((+g.current || 0) / g.target * 100), 0, 100);
 function streak(h) { let d = today(); if (!h.log[d]) d = addDays(d, -1); let n = 0; while (h.log[d]) { n++; d = addDays(d, -1); } return n; }
 function rate(h, days = 30) { let n = 0; for (let i = 0; i < days; i++) if (h.log[addDays(today(), -i)]) n++; return Math.round(n / days * 100); }
 
@@ -685,6 +705,7 @@ function nudges() {
   if (h >= 20 && !S.tx.some(x => x.date === t && !x.rec)) out.push(['🧾', 'Des dépenses aujourd’hui ?', 'Note-les maintenant tant que tu t’en souviens.', 'finances']);
   if (now.getDay() === 0 && h >= 16 && !S.reviews[weekStart(t)]) out.push(['📊', 'C’est dimanche : fais ton bilan', 'Victoire + intention pour la semaine prochaine (+50 XP).', 'bilan']);
   if (now.getDay() === 1 && !S.reviews[addDays(weekStart(t), -7)] && weekReport(addDays(weekStart(t), -7)).elapsed) out.push(['📊', 'Tu n’as pas fait le bilan de la semaine dernière', 'Il n’est pas trop tard : 2 minutes suffisent.', 'bilan-prev']);
+  if (S.accounts.length && new Date().getDate() <= 7 && S.accounts.some(a => { const l = a.hist?.[a.hist.length - 1]; return !l || l[0] < curMonth() + '-01'; })) out.push(['🏦', 'Nouveau mois : mets à jour ton patrimoine', 'Note le solde de tes comptes pour suivre ta valeur nette.', 'patri']);
   if (backupDue()) out.unshift(['☁️', S.lastBackup ? `Dernière sauvegarde ${ago(S.lastBackup)}` : 'Mets tes données à l’abri', '1 tap pour sauvegarder dans iCloud. Si tu perds ton téléphone, tu ne perds rien.', 'backup']);
   return out.slice(0, 2);
 }
@@ -948,7 +969,7 @@ function checkinModal() {
     <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${ENERGY.map((e, i) => `<input type="radio" name="energy" value="${i + 1}" id="en${i}" ${(c?.energy || 3) === i + 1 ? 'checked' : ''}><label for="en${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
     <div class="field"><label>Ton humeur</label></div>
     <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${MOODS.map((e, i) => `<input type="radio" name="mood" value="${i + 1}" id="mo${i}" ${(c?.mood || 3) === i + 1 ? 'checked' : ''}><label for="mo${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>`,
-    f => { const first = !c; S.checkins[today()] = { bed: f.bed, wake: f.wake, sleep: sleepHours(f.bed, f.wake), energy: +f.energy, mood: +f.mood };
+    f => { const hrs = sleepHours(f.bed, f.wake); if (hrs < 1 || hrs > 16) { toast('🤔 Vérifie tes heures : ça fait une nuit de ' + fh(hrs)); return false; } const first = !c; S.checkins[today()] = { bed: f.bed, wake: f.wake, sleep: sleepHours(f.bed, f.wake), energy: +f.energy, mood: +f.mood };
       toast(first ? `😴 +5 XP · Nuit de ${fh(sleepHours(f.bed, f.wake))} notée` : '✏️ Check-in modifié'); });
 }
 
@@ -1032,6 +1053,8 @@ const BADGES = [
   ['goal5', '👑', 'Bâtisseur', 'Atteins 5 objectifs', () => [S.goals.filter(g => pct(g) === 100).length, 5]],
   ['chal1', '⚔️', 'Défi relevé', 'Réussis ton premier défi', () => [S.challenges.filter(c => c.status === 'won').length, 1]],
   ['chal5', '🎖️', 'Compétiteur', 'Réussis 5 défis', () => [S.challenges.filter(c => c.status === 'won').length, 5]],
+  ['acc1', '🏦', 'Gestionnaire', 'Ajoute ton premier compte', () => [S.accounts.length ? 1 : 0, 1]],
+  ['nw10k', '💰', '10 000 € de patrimoine', 'Valeur nette de 10 000 €', () => [Math.max(0, Math.round(netWorth())), 10000]],
   ['backup', '☁️', 'Prévoyant', 'Fais une sauvegarde iCloud', () => [S.lastBackup ? 1 : 0, 1]],
   ['lvl5', '⭐', 'Niveau 5', 'Atteins le niveau 5', () => [level().l, 5]],
   ['lvl10', '🌟', 'Niveau 10', 'Atteins le niveau 10', () => [level().l, 10]],
@@ -1072,6 +1095,84 @@ function challengesSection(compact) {
     ${act.length || recent.length ? `<div class="chals">${[...act, ...recent].map(chalCard).join('')}</div>` : `<div class="empty"><div class="big">⚔️</div>Aucun défi en cours. <button class="link" data-act="chal-new">Choisis-en un →</button></div>`}</div>`;
 }
 
+/* ---------- Patrimoine ---------- */
+const ACC_TYPES = {
+  courant: { label: 'Compte courant', em: '💳', c: '#94a3b8' }, epargne: { label: 'Épargne (livrets)', em: '🐷', c: '#22c55e' },
+  invest: { label: 'Investissements', em: '📈', c: '#60a5fa' }, crypto: { label: 'Crypto', em: '🪙', c: '#f59e0b' },
+  immo: { label: 'Immobilier', em: '🏠', c: '#a78bfa' }, autre: { label: 'Autre actif', em: '💼', c: '#f472b6' }, dette: { label: 'Dette / crédit', em: '🧾', c: '#f43f5e' },
+};
+let FTAB = 'mois';
+const accSign = a => a.type === 'dette' ? -1 : 1;
+const accVal = (a, d = today()) => { let v = null; for (const [dt, x] of a.hist || []) { if (dt <= d) v = x; else break; } return v; };
+const netWorth = (d = today()) => S.accounts.reduce((t, a) => t + accSign(a) * (accVal(a, d) ?? 0), 0);
+function nwSeries() {
+  const ds = [...new Set(S.accounts.flatMap(a => (a.hist || []).map(h => h[0])))].sort(); if (!ds.length) return [];
+  return ds.map(d => [d, netWorth(d)]);
+}
+function setAccount(a, v) {
+  v = Math.round(+v * 100) / 100; a.hist ??= []; const t = today(), l = a.hist[a.hist.length - 1];
+  if (l && l[0] === t) l[1] = v; else a.hist.push([t, v]);
+  S.goals.filter(g => g.account === a.id).forEach(g => { const was = pct(g); g.current = Math.abs(v); celebrate(g, was); }); // les objectifs liés suivent
+}
+function nwChart(series) {
+  if (series.length < 2) return `<div class="empty" style="padding:20px">📈 Ta courbe apparaîtra dès ta deuxième mise à jour.</div>`;
+  const W = 600, H = 190, L = 46, R = 8, T = 10, B = 22, ch = H - T - B;
+  const t0 = new Date(series[0][0] + 'T12:00'), t1 = new Date(series[series.length - 1][0] + 'T12:00'), spanD = Math.max(1, (t1 - t0) / 864e5);
+  const vals = series.map(x => x[1]), lo = Math.min(0, ...vals), hi = Math.max(...vals, 1) * 1.08;
+  const x = d => L + (W - L - R) * ((new Date(d + 'T12:00') - t0) / 864e5) / spanD, y = v => T + ch - ch * (v - lo) / (hi - lo);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.abs(v) >= 1000 ? (v / 1000).toFixed(v >= 1e5 ? 0 : 1).replace('.', ',') + 'k' : Math.round(v)}</text>`; }
+  const line = series.map(([d, v], i) => (i ? 'L' : 'M') + x(d).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+  s += `<defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e" stop-opacity=".3"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></linearGradient></defs>`;
+  s += `<path d="${line} L${x(series[series.length - 1][0])} ${y(lo)} L${x(series[0][0])} ${y(lo)}Z" fill="url(#nwg)"/><path d="${line}" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linejoin="round"/>`;
+  series.forEach(([d, v]) => s += `<circle cx="${x(d)}" cy="${y(v)}" r="2.6" fill="#22c55e"><title>${fdate(d, { day: 'numeric', month: 'short', year: 'numeric' })} : ${eur(v)}</title></circle>`);
+  s += `<text x="${L}" y="${H - 5}">${fdate(series[0][0], { month: 'short', year: '2-digit' })}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${fdate(series[series.length - 1][0], { day: 'numeric', month: 'short' })}</text></svg>`;
+  return `<div class="chart">${s}</div>`;
+}
+function vPatrimoine() {
+  const ser = nwSeries(), nw = netWorth(), m1 = netWorth(addDays(today(), -30)), first = ser[0]?.[1] ?? nw;
+  const byT = {}; S.accounts.filter(a => a.type !== 'dette').forEach(a => byT[a.type] = (byT[a.type] || 0) + Math.max(0, accVal(a) ?? 0));
+  const tot = Object.values(byT).reduce((a, b) => a + b, 0), debt = S.accounts.filter(a => a.type === 'dette').reduce((t, a) => t + (accVal(a) ?? 0), 0);
+  const stale = S.accounts.filter(a => { const l = a.hist?.[a.hist.length - 1]; return !l || daysBetween(l[0], today()) > 30; });
+  const r = 66, C = 2 * Math.PI * r; let acc = 0, segs = '';
+  Object.entries(byT).sort((a, b) => b[1] - a[1]).forEach(([t, v]) => { if (!tot) return; const len = C * v / tot; segs += `<circle class="seg-c" cx="90" cy="90" r="${r}" fill="none" stroke="${ACC_TYPES[t].c}" stroke-width="18" stroke-dasharray="${Math.max(len - 2, .1)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 90 90)"><title>${ACC_TYPES[t].label} — ${eur(v)}</title></circle>`; acc += len; });
+  if (!S.accounts.length) return `<div class="card empty" style="padding:40px 20px"><div class="big">🏦</div><b style="display:block;color:var(--txt);font-size:16px;margin-bottom:6px">Suis ton patrimoine</b>Ajoute tes comptes (courant, livrets, PEA, assurance vie, crypto, crédit…) et mets à jour leur solde de temps en temps. Boost trace l'évolution de ta valeur nette.<div style="margin-top:16px"><button class="btn btn-p" data-act="acc-add">${ic('plus')} Ajouter un compte</button></div></div>`;
+  return `
+  <div class="card" style="margin-bottom:16px"><div class="nw"><div>
+    <span class="mut" style="font-size:13px">Valeur nette</span>
+    <div class="nw-big num">${eur(nw)}</div>
+    <div class="pills" style="margin-top:0">${deltaBadge(nw, m1, true, 'm-1')}<span class="pill">depuis le début <b style="color:${nw - first >= 0 ? 'var(--ok)' : 'var(--bad)'}">${nw - first >= 0 ? '+' : ''}${eur(nw - first)}</b></span>${debt ? `<span class="pill">dettes <b style="color:var(--bad)">−${eur(debt)}</b></span>` : ''}</div>
+    ${stale.length ? `<div class="fc-tip">⏰ ${stale.length} compte${stale.length > 1 ? 's' : ''} pas mis à jour depuis plus d'un mois.</div>` : ''}
+  </div><div>${nwChart(ser)}</div></div></div>
+  <section class="grid g-2-1">
+    <div class="card"><div class="card-h"><h3>Tes comptes</h3><button class="link" data-act="acc-add">+ Ajouter</button></div>
+      ${S.accounts.map(a => { const T = ACC_TYPES[a.type] || ACC_TYPES.autre, v = accVal(a) ?? 0, h = a.hist || [], prev = h.length > 1 ? h[h.length - 2][1] : null, last = h[h.length - 1];
+        const d = prev === null ? null : (v - prev) * accSign(a), linked = S.goals.filter(g => g.account === a.id);
+        return `<div class="acc" data-act="acc-upd" data-id="${a.id}" title="Mettre à jour le solde"><div class="ico" style="background:${T.c}22">${T.em}</div><div class="info"><b>${esc(a.name)}</b><span>${T.label}${last ? ' · ' + ago(new Date(last[0] + 'T12:00').getTime()) : ''}${linked.length ? ' · 🎯 ' + esc(linked[0].title) : ''}</span></div>
+          <div class="val num"><b style="${a.type === 'dette' ? 'color:var(--bad)' : ''}">${a.type === 'dette' ? '−' : ''}${eur(v)}</b>${d ? `<span style="color:${d > 0 ? 'var(--ok)' : 'var(--bad)'}">${d > 0 ? '▲' : '▼'} ${eur(Math.abs(d))}</span>` : ''}</div>
+          <div class="acc-btns"><button class="btn btn-g upd" style="padding:7px 11px;font-size:12.5px" data-act="acc-upd" data-id="${a.id}">Mettre à jour</button><button class="icon-btn" data-act="acc-edit" data-id="${a.id}" title="Modifier">${ic('edit')}</button></div></div>`; }).join('')}
+    </div>
+    <div class="card"><div class="card-h"><h3>Répartition</h3></div>${tot ? `<div class="donut"><svg viewBox="0 0 180 180">${segs}<text x="90" y="84" text-anchor="middle" fill="#8b93a7" font-size="11">Actifs</text><text x="90" y="104" text-anchor="middle" fill="#eef1f7" font-size="19" font-weight="700">${eur(tot)}</text></svg>
+      <div class="donut-legend">${Object.entries(byT).sort((a, b) => b[1] - a[1]).map(([t, v]) => `<div class="dl"><i style="background:${ACC_TYPES[t].c}"></i><span>${ACC_TYPES[t].label}</span><b class="num">${Math.round(v / tot * 100)} %</b></div>`).join('')}</div></div>` : '<div class="empty">Aucun actif pour l’instant.</div>'}
+      <p class="mut" style="font-size:12px;margin-top:12px">💡 Lie un objectif d'épargne à un compte (dans l'objectif) : il avancera tout seul à chaque mise à jour.</p></div>
+  </section>`;
+}
+function accModal(a) {
+  const e = a || { name: '', type: 'epargne' };
+  modal(a ? 'Modifier le compte' : 'Nouveau compte', `
+    <div class="field"><label>Nom</label><input class="inp" name="name" required value="${esc(e.name)}" placeholder="Ex. Livret A, PEA, Compte joint…"></div>
+    <div class="field"><label>Type</label><select class="inp" name="type">${Object.entries(ACC_TYPES).map(([k, t]) => `<option value="${k}" ${e.type === k ? 'selected' : ''}>${t.em} ${t.label}</option>`).join('')}</select></div>
+    ${a ? '' : `<div class="field"><label>Solde actuel (€)</label><input class="inp num" name="value" type="number" step="0.01" min="0" required inputmode="decimal" placeholder="0"></div>`}
+    ${a ? `<button type="button" class="btn btn-d" data-act="acc-del" data-id="${a.id}" style="margin-bottom:6px">Supprimer ce compte</button>` : ''}`,
+    f => { if (a) { a.name = f.name.trim(); a.type = f.type; toast('✏️ Compte modifié'); }
+      else { const n = { id: uid(), name: f.name.trim(), type: f.type, hist: [] }; S.accounts.push(n); setAccount(n, Math.abs(+f.value || 0)); toast('🏦 Compte ajouté'); } });
+}
+function accUpdModal(a) {
+  modal('Mettre à jour le solde', `<p class="mut" style="margin:-8px 0 14px">${ACC_TYPES[a.type]?.em || ''} ${esc(a.name)} · dernier solde ${eur(accVal(a) ?? 0, 2)}</p>
+    <div class="field"><label>Solde aujourd'hui (€)</label><input class="inp num" name="v" type="number" step="0.01" min="0" required inputmode="decimal" value="${accVal(a) ?? ''}"></div>`,
+    f => { const was = accVal(a) ?? 0; setAccount(a, Math.abs(+f.v)); const d = (Math.abs(+f.v) - was) * accSign(a); toast(d ? `${d > 0 ? '📈' : '📉'} ${d > 0 ? '+' : '−'}${eur(Math.abs(d))} sur ${a.name}` : '✔️ Solde confirmé'); });
+}
+
 /* ---------- Apparence ---------- */
 const ACCENTS = {
   mono: { label: 'Graphite', dark: ['#f4f4f5', '#8a8a93', '255,255,255', '#0a0a0b'], light: ['#27272a', '#71717a', '15,17,25', '#ffffff'] },
@@ -1092,7 +1193,7 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#050506' : '#eef0f4');
 }
 mqDark.addEventListener?.('change', () => { if ((S.theme || 'dark') === 'auto') applyTheme(); });
-const DASH_BLOCKS = { kpis: 'Chiffres clés du mois', alerts: 'Check-in et rappels', bilan: 'Bilan de la semaine', challenges: 'Défis en cours', coach: 'Conseils du coach', money: 'Revenus et répartition', goalsHabits: 'Objectifs et habitudes', trends: 'Tendances et records' };
+const DASH_BLOCKS = { kpis: 'Chiffres clés du mois', alerts: 'Check-in et rappels', bilan: 'Bilan de la semaine', challenges: 'Défis en cours', networth: 'Patrimoine', coach: 'Conseils du coach', money: 'Revenus et répartition', goalsHabits: 'Objectifs et habitudes', trends: 'Tendances et records' };
 function dashOrder() {
   const cur = (S.dash || []).filter(b => DASH_BLOCKS[b.id]);
   Object.keys(DASH_BLOCKS).forEach((id, i) => { if (!cur.some(b => b.id === id)) cur.splice(Math.min(i, cur.length), 0, { id, on: true }); });
@@ -1339,7 +1440,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v1.2</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v1.3</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1371,6 +1472,8 @@ function vDashboard() {
     alerts: () => `${!S.checkins[today()] && new Date().getHours() >= 4 ? `<button class="checkin" data-act="checkin"><span class="em">☀️</span><div><b>Check-in du matin</b><span>Comment as-tu dormi ? 5 secondes, +5 XP</span></div><span class="link">→</span></button>` : ''}
   ${nudges().map(([em, t, d, v]) => `<button class="nudge" data-act="nudge" data-v="${v}"><span class="em">${em}</span><div><b>${t}</b><span>${d}</span></div><span class="link">→</span></button>`).join('')}`,
     challenges: () => challengesSection(true),
+    networth: () => { if (!S.accounts.length) return ''; const nw = netWorth(), m1 = netWorth(addDays(today(), -30)), ser = nwSeries().map(x => x[1]);
+      return `<button class="bilan-cta" data-act="nw-open"><span style="font-size:30px">🏦</span><div><b>Patrimoine : <span class="num">${eur(nw)}</span></b><span>${nw - m1 ? `${nw - m1 > 0 ? '▲ +' : '▼ −'}${eur(Math.abs(nw - m1))} en 30 jours` : 'Valeur nette de tes comptes'}</span></div>${ser.length > 1 ? `<div style="width:90px;flex:none" class="spark">${spark(ser.slice(-12), '#22c55e')}</div>` : ''}<span class="link">Voir →</span></button>`; },
     bilan: () => `${(() => { const r = weekReport(weekStart(today())), [g, e] = grade(r.score); return `<button class="bilan-cta" data-act="go" data-v="bilan">${ring(r.score, 50, 'url(#rg)', 6)}<div><b>Bilan de la semaine</b><span>${e} ${g} · ${r.elapsed}/7 jours écoulés</span></div><span class="link">Voir →</span></button>`; })()}`,
     coach: () => `<section class="coach">${insights().map(([e, t, d]) => `<div class="tip"><div class="em">${e}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</section>`,
     money: () => `<section class="grid g-2-1">
@@ -1448,7 +1551,13 @@ function vBilan() {
 }
 
 /* ---------- Vue : Finances ---------- */
+function finTabs() { return `<div class="tabs"><button class="${FTAB === 'mois' ? 'on' : ''}" data-act="ftab" data-k="mois">Budget du mois</button><button class="${FTAB === 'patri' ? 'on' : ''}" data-act="ftab" data-k="patri">Patrimoine</button></div>`; }
 function vFinances() {
+  if (FTAB !== 'patri') return vBudget();
+  return `<header class="top"><div><p class="eyebrow">Finances</p><h1>Ton patrimoine</h1></div><div style="display:flex;gap:10px;flex-wrap:wrap">${S.accounts.length ? `<button class="btn btn-p" data-act="acc-add">${ic('plus')} Ajouter un compte</button>` : ''}</div></header>
+  ${finTabs()}${vPatrimoine()}`;
+}
+function vBudget() {
   const list = monthTx(FM), s = sums(list), p = sums(monthTx(shiftMonth(FM, -1)));
   const cats = Object.fromEntries(byCat(FM));
   const shown = list.filter(t => FF === 'all' || t.type === FF).sort((a, b) => b.date.localeCompare(a.date));
@@ -1463,6 +1572,7 @@ function vFinances() {
       <button class="btn btn-p" data-act="add-tx">${ic('plus')} Ajouter</button>
     </div>
   </header>
+  ${finTabs()}
   <section class="grid g-3">
     ${kpi('Revenus', eur(s.inc), deltaBadge(s.inc, p.inc), 'var(--acc2)')}
     ${kpi('Dépenses', eur(s.exp), deltaBadge(s.exp, p.exp, false), 'var(--bad)')}
@@ -1701,8 +1811,9 @@ function goalModal(g) {
     <div class="field"><label>Cible</label><input class="inp num" name="target" type="number" step="any" min="0.01" value="${e.target}" required></div></div>
     <div class="row2"><div class="field"><label>Unité</label><input class="inp" name="unit" value="${esc(e.unit)}" placeholder="km, €, livres, %…"></div>
     <div class="field"><label>Pas des boutons +/−</label><input class="inp num" name="step" type="number" step="any" min="0.01" value="${e.step || 1}"></div></div>
-    <div class="field"><label>Échéance</label><input class="inp" name="deadline" type="date" value="${e.deadline || ''}"></div>`,
-    f => { const d = { area: f.area, title: f.title.trim(), current: +f.current, target: +f.target, unit: f.unit.trim(), step: +f.step || 1, deadline: f.deadline }; if (g) Object.assign(g, d); else { S.goals.push({ id: uid(), ...d }); toast('🎯 Objectif créé'); } });
+    <div class="field"><label>Échéance</label><input class="inp" name="deadline" type="date" value="${e.deadline || ''}"></div>
+    ${S.accounts.length ? `<div class="field"><label>Lié à un compte (avance tout seul)</label><select class="inp" name="account"><option value="">— Aucun —</option>${S.accounts.map(a => `<option value="${a.id}" ${e.account === a.id ? 'selected' : ''}>${ACC_TYPES[a.type]?.em || ''} ${esc(a.name)}</option>`).join('')}</select></div>` : ''}`,
+    f => { const d = { area: f.area, title: f.title.trim(), current: +f.current, target: +f.target, unit: f.unit.trim(), step: +f.step || 1, deadline: f.deadline, account: f.account || undefined }; if (d.account) { const a = S.accounts.find(x => x.id === d.account); if (a) d.current = Math.abs(accVal(a) ?? d.current); } if (g) Object.assign(g, d); else { S.goals.push({ id: uid(), ...d }); toast('🎯 Objectif créé'); } });
 }
 function goalSetModal(g) {
   modal('Mettre à jour', `<p class="mut" style="margin:-8px 0 14px">${esc(g.title)}</p><div class="field"><label>Valeur actuelle (${esc(g.unit) || 'unité'})</label><input class="inp num" name="v" type="number" step="any" value="${g.current}" required></div>`,
@@ -1804,6 +1915,12 @@ document.addEventListener('click', e => {
     case 'month': FM = shiftMonth(FM, +k); return render(false);
     case 'week': { const n = addDays(BW, +k); if (n <= weekStart(today())) BW = n; return render(false); }
     case 'ff': FF = k; return render(false);
+    case 'ftab': FTAB = k; return render(false);
+    case 'nw-open': FTAB = 'patri'; return go('finances');
+    case 'acc-add': return accModal();
+    case 'acc-edit': return accModal(S.accounts.find(a => a.id === id));
+    case 'acc-upd': return accUpdModal(S.accounts.find(a => a.id === id));
+    case 'acc-del': { const a = S.accounts.find(x => x.id === id); if (a && confirm(`Supprimer le compte « ${a.name} » et son historique ?`)) { S.accounts = S.accounts.filter(x => x !== a); S.goals.forEach(g => { if (g.account === a.id) delete g.account; }); document.querySelector('.overlay')?.remove(); save(); render(false); toast('Compte supprimé'); } return; }
     case 'ga': GA = k; return render(false);
     case 'add-tx': return expressModal('out');
     case 'quick-add': return quickSheet();
@@ -1834,7 +1951,7 @@ document.addEventListener('click', e => {
     case 'imp-all': { const all = IMP.items.every(x => x.on); IMP.items.forEach(x => x.on = !all); return renderImport(); }
     case 'imp-do': return importDo();
     case 'clear-rules': if (confirm('Oublier toutes les catégories apprises lors des imports ?')) { S.catRules = {}; save(); render(false); toast('🧠 Catégories apprises oubliées'); } return;
-    case 'nudge': if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
+    case 'nudge': if (v === 'patri') { FTAB = 'patri'; return go('finances'); } if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
     case 'backup': case 'export': return backupNow();
     case 'snap-restore': snapAll().then(all => { const x = (all || []).find(y => y.id === +id); if (x) restoreData(JSON.parse(x.data), `la copie du ${fdt(x.id)}`); }); return;
     case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).")) snapAdd('Avant données d’exemple').then(() => { const lb = S.lastBackup; S = demo(); S.lastBackup = lb; save(); render(); toast('✨ Données d\'exemple chargées'); }); return;
