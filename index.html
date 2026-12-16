@@ -206,6 +206,28 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Saisie express ----- */
+.xmodal{max-width:470px}.xmodal.still{animation:none}#x-ov.still{animation:none}
+.amt-in{width:2ch;max-width:85%;background:transparent;border:0;outline:none;text-align:center;font-size:44px;font-weight:700;letter-spacing:-.03em;padding:4px 0;color:var(--txt)}
+.amt-in::placeholder{color:var(--dim)}
+.amt-wrap{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:2px 0 14px;border-bottom:1px solid var(--line2)}
+.amt-wrap span{font-size:28px;font-weight:700;color:var(--mut)}
+.freq{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}.freq::-webkit-scrollbar{display:none}
+.freq button{flex:none;padding:8px 12px;border-radius:99px;border:1px solid var(--line2);font-size:13px;white-space:nowrap;transition:.15s var(--ease)}
+.freq button.on,.freq button:active{border-color:var(--acc);background:rgba(var(--accr),.12)}
+.freq button b{font-weight:600}.freq button span{color:var(--mut)}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:7px;margin-bottom:14px}
+.cats button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border-radius:13px;border:1px solid var(--line);font-size:11.5px;color:var(--mut);transition:.15s var(--ease)}
+.cats button i{font-style:normal;font-size:21px}
+.cats button.on{color:var(--txt);border-color:var(--acc);background:rgba(var(--accr),.12)}
+.when{display:flex;gap:6px;margin-bottom:16px;align-items:center}
+.when .chip{padding:7px 12px}.when input{flex:1;min-width:0;padding:7px 10px}
+.x-acts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.x-acts .btn{justify-content:center;padding:13px}
+.sheet{position:fixed;right:18px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:52;display:flex;flex-direction:column;gap:8px;align-items:flex-end;animation:in .25s var(--ease)}
+.sheet button{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:14px;background:var(--card2);border:1px solid var(--line2);font-weight:600;font-size:15px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.sheet button i{font-style:normal;font-size:19px}
+.sheet-bg{position:fixed;inset:0;z-index:51;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);animation:fade .2s}
+.fab.open{z-index:53!important}.fab.open svg{transform:rotate(45deg)}.fab svg{transition:transform .25s var(--ease)}
 /* ----- Thème clair ----- */
 html.light{--fg:15,17,25;--inp:#f5f6f9;--sub:#f6f7fa;--glass:rgba(255,255,255,.82);--glass2:rgba(255,255,255,.94);
   --bg:#eef0f4;--card:#ffffff;--card2:#f1f2f6;--txt:#11131a;--mut:#5d6474;--dim:#8a90a0;color-scheme:light}
@@ -932,6 +954,84 @@ function dashOrder() {
   return S.dash = cur;
 }
 
+/* ---------- Saisie express ---------- */
+const CAT_EM = { Logement: '🏠', Courses: '🛒', Transport: '🚗', Restaurants: '🍽️', Loisirs: '🎉', Santé: '💊', Abonnements: '📺', Shopping: '🛍️', Autre: '📦', Salaire: '💼', Freelance: '💻', 'Autre revenu': '💶' };
+function frequent(type) {
+  const since = addDays(today(), -120), g = {};
+  S.tx.filter(t => t.type === type && !t.rec && t.date >= since && t.label).forEach(t => {
+    const k = norm(t.label) + '|' + t.cat; (g[k] ??= { label: t.label, cat: t.cat, n: 0, amts: [], last: '' });
+    g[k].n++; g[k].amts.push(t.amount); if (t.date > g[k].last) { g[k].last = t.date; g[k].label = t.label; } });
+  return Object.values(g).map(x => { const a = [...x.amts].sort((p, q) => p - q); return { ...x, amount: a[Math.floor(a.length / 2)] }; })
+    .sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 8);
+}
+let XS = null;
+function expressModal(type = 'out', keep) {
+  document.getElementById('x-ov')?.remove();
+  XS = { type, cat: keep?.cat || (type === 'in' ? 'Salaire' : null), picked: false, date: keep?.date || today(), label: '', amount: '' };
+  const o = document.createElement('div'); o.className = 'overlay'; o.id = 'x-ov'; document.body.appendChild(o);
+  o.addEventListener('click', e => { if (e.target === o) closeExpress(); });
+  drawExpress(); setTimeout(() => $('#x-amt')?.focus(), 60);
+}
+const closeExpress = () => { document.getElementById('x-ov')?.remove(); XS = null; };
+function drawExpress() {
+  const o = document.getElementById('x-ov'); if (!o) return;
+  const again = !!o.firstChild; if (again) o.classList.add('still');
+  const cats = XS.type === 'in' ? CATS_IN : Object.keys(CATS_OUT), fr = frequent(XS.type), y = addDays(today(), -1);
+  o.innerHTML = `<form class="modal xmodal ${again ? 'still' : ''}" id="x-form" autocomplete="off">
+    <div class="seg" style="margin-bottom:6px"><input type="radio" name="xt" id="xt-out" ${XS.type === 'out' ? 'checked' : ''}><label for="xt-out" data-xt="out">Dépense</label><input type="radio" name="xt" id="xt-in" ${XS.type === 'in' ? 'checked' : ''}><label for="xt-in" data-xt="in">Revenu</label></div>
+    <div class="amt-wrap"><input class="amt-in num" id="x-amt" inputmode="decimal" placeholder="0" value="${esc(XS.amount)}" aria-label="Montant"><span>€</span></div>
+    ${fr.length ? `<div class="sub-h">Fréquents</div><div class="freq">${fr.map((f, i) => `<button type="button" data-xf="${i}" class="${XS.label === f.label && XS.cat === f.cat ? 'on' : ''}">${CAT_EM[f.cat] || '•'} <b>${esc(f.label)}</b> <span class="num">${eur(f.amount, f.amount % 1 ? 2 : 0)}</span></button>`).join('')}</div>` : ''}
+    <input class="inp" id="x-label" placeholder="${XS.type === 'in' ? 'Libellé (ex. Salaire)' : 'Libellé (ex. Boulangerie)'}" value="${esc(XS.label)}" style="margin-bottom:12px" enterkeyhint="done">
+    <div class="cats">${cats.map(c => `<button type="button" data-xc="${esc(c)}" class="${XS.cat === c ? 'on' : ''}"><i>${CAT_EM[c] || '•'}</i>${c}</button>`).join('')}</div>
+    <div class="when"><button type="button" class="chip ${XS.date === today() ? 'on' : ''}" data-xd="${today()}">Aujourd'hui</button><button type="button" class="chip ${XS.date === y ? 'on' : ''}" data-xd="${y}">Hier</button><input class="inp" type="date" id="x-date" value="${XS.date}" aria-label="Autre date"></div>
+    <div class="x-acts"><button type="button" class="btn btn-g" data-xs="again">+ Ajouter et continuer</button><button class="btn btn-p" type="submit">Ajouter</button></div>
+    <div style="text-align:center;margin-top:12px"><button type="button" class="link" data-xmore>Plus d'options (répéter chaque mois…)</button></div></form>`;
+  const f = o.querySelector('#x-form');
+  f.addEventListener('submit', e => { e.preventDefault(); saveExpress(false); });
+  f.addEventListener('click', e => {
+    const b = e.target.closest('[data-xf],[data-xc],[data-xd],[data-xt],[data-xs],[data-xmore]'); if (!b) return;
+    syncExpress();
+    if (b.dataset.xt) { e.preventDefault(); if (XS.type !== b.dataset.xt) { XS.type = b.dataset.xt; XS.cat = XS.type === 'in' ? 'Salaire' : null; XS.picked = false; drawExpress(); $('#x-amt').focus(); } return; }
+    if (b.dataset.xf) { const it = fr[+b.dataset.xf]; XS.label = it.label; XS.cat = it.cat; XS.picked = true; if (!XS.amount) XS.amount = String(it.amount).replace('.', ','); drawExpress(); return; }
+    if (b.dataset.xc) { XS.cat = b.dataset.xc; XS.picked = true; drawExpress(); return; }
+    if (b.dataset.xd) { XS.date = b.dataset.xd; drawExpress(); return; }
+    if (b.dataset.xs) return saveExpress(true);
+    if (b.hasAttribute('data-xmore')) { const t = XS.type; closeExpress(); txModal(); if (t === 'in') { $('#t-in').checked = true; $('#cat-sel').value = 'Salaire'; } }
+  });
+  f.querySelector('#x-label').addEventListener('input', e => {
+    XS.label = e.target.value; if (XS.picked) return;
+    const g = guessCat(XS.label, XS.type === 'in' ? 1 : -1), ok = g && g !== 'Autre' && g !== 'Autre revenu';
+    const nc = ok ? g : (XS.type === 'in' ? 'Salaire' : null);
+    if (nc !== XS.cat) { XS.cat = nc; f.querySelectorAll('[data-xc]').forEach(x => x.classList.toggle('on', x.dataset.xc === nc)); }
+  });
+  const fit = () => { const a = $('#x-amt'); a.style.width = Math.max(1, (a.value || a.placeholder).length) + 0.6 + 'ch'; }; fit(); f.querySelector('#x-amt').addEventListener('input', fit);
+  f.querySelector('#x-label').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveExpress(false); } });
+  f.querySelector('#x-date').addEventListener('change', e => { XS.date = e.target.value || today(); drawExpress(); });
+}
+function syncExpress() { XS.amount = $('#x-amt')?.value ?? XS.amount; XS.label = $('#x-label')?.value ?? XS.label; }
+function saveExpress(again) {
+  syncExpress();
+  const amount = Math.abs(parseNum(XS.amount));
+  if (!amount) { toast('Indique un montant'); $('#x-amt').focus(); return; }
+  const cat = XS.cat || (XS.type === 'in' ? 'Autre revenu' : 'Autre'), label = XS.label.trim();
+  S.tx.push({ id: uid(), type: XS.type, amount: Math.round(amount * 100) / 100, cat, label, date: XS.date });
+  if (label && XS.picked) { const k = merchantKey(label); if (k) S.catRules[k] = cat; } // Boost retient ton choix
+  FM = XS.date.slice(0, 7); save();
+  const msg = `${XS.type === 'in' ? '💰' : CAT_EM[cat] || '🧾'} ${eur(amount, amount % 1 ? 2 : 0)} ${label ? '· ' + label : ''} ajouté`;
+  if (again) { const keep = { date: XS.date }; render(false); expressModal(XS.type, keep); toast(msg); }
+  else { closeExpress(); render(false); toast(msg); }
+}
+function quickSheet() {
+  if (document.querySelector('.sheet')) return closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = [['x-out', '🧾', 'Dépense'], ['x-in', '💰', 'Revenu'], ['add-workout', '🏃', 'Séance de sport'], ['checkin', '😴', 'Check-in sommeil'], ['go-habits', '✅', 'Cocher mes habitudes']].map(([a, e, l]) => `<button data-sh="${a}"><i>${e}</i>${l}</button>`).join('');
+  document.body.append(bg, sh); $('.fab').classList.add('open');
+  bg.addEventListener('click', closeSheet);
+  sh.addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b) return; closeSheet(); const a = b.dataset.sh;
+    if (a === 'x-out') expressModal('out'); else if (a === 'x-in') expressModal('in'); else if (a === 'add-workout') workoutModal(); else if (a === 'checkin') checkinModal(); else go('habits'); });
+}
+function closeSheet() { document.querySelector('.sheet')?.remove(); document.querySelector('.sheet-bg')?.remove(); $('.fab')?.classList.remove('open'); }
+
 /* ---------- Sauvegarde ---------- */
 const summary = d => [`${(d.tx || []).length} transactions`, `${(d.goals || []).length} objectifs`, `${(d.workouts || []).length} séances`, `${Object.keys(d.checkins || {}).length} nuits`].join(' · ');
 const ago = ts => { const n = Math.floor((Date.now() - ts) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} jours`; };
@@ -1094,7 +1194,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v1.0</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v1.1</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1557,8 +1657,8 @@ document.addEventListener('click', e => {
     case 'week': { const n = addDays(BW, +k); if (n <= weekStart(today())) BW = n; return render(false); }
     case 'ff': FF = k; return render(false);
     case 'ga': GA = k; return render(false);
-    case 'add-tx': return txModal();
-    case 'quick-add': return view === 'sport' ? workoutModal() : txModal();
+    case 'add-tx': return expressModal('out');
+    case 'quick-add': return quickSheet();
     case 'edit-tx': return txModal(S.tx.find(t => t.id === id));
     case 'del-rec': if (confirm('Arrêter ce paiement récurrent ? Les transactions déjà ajoutées restent.')) { S.recurring = S.recurring.filter(r => r.id !== id); save(); render(false); toast('🔁 Paiement récurrent arrêté'); } return;
     case 'add-workout': return workoutModal();
@@ -1629,14 +1729,19 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('change', e => { if (e.target.matches('[data-backup-every]')) { S.backupEvery = +e.target.value; save(); render(false); toast('🔔 Rappel de sauvegarde mis à jour'); } });
 document.addEventListener('input', e => { if (e.target.name === 'bed' || e.target.name === 'wake') { const f = e.target.form, el = document.getElementById('sl-dur'); if (f && el) el.innerHTML = `Nuit de <b>${fh(sleepHours(f.bed.value, f.wake.value))}</b>`; } });
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector('.overlay')) return;
+  if (e.key === 'd' || e.key === 'n') { e.preventDefault(); expressModal('out'); } else if (e.key === 'r') { e.preventDefault(); expressModal('in'); }
+});
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS_KEYS().includes(h) && h !== view) { view = h; render(); } });
 document.addEventListener('change', e => {
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
   const f = e.target; f.files[0].text().then(t => { let d; try { d = JSON.parse(t); } catch { return toast('❌ Fichier invalide'); } restoreData(d, d.savedAt ? `la sauvegarde du ${fdt(d.savedAt)}` : 'cette sauvegarde'); f.value = ''; });
 });
 
-$('.fab').innerHTML = ic('plus');
+$('.fab').innerHTML = ic('plus'); $('.fab').setAttribute('aria-label', 'Ajouter');
 render();
+if (!FIRST && location.hash === '#depense') { try { history.replaceState(null, '', location.pathname); } catch { } expressModal('out'); }
 if (FIRST) onboarding();
 else { autoSnap(); if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`); }
 
