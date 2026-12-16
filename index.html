@@ -741,7 +741,7 @@ function weekSays(r) {
     if (weak && weak[1] < r.elapsed) out.push(['🎯', `L'habitude à renforcer : <b>${esc(weak[0].name)}</b> (${weak[1]}/${r.elapsed} jours).`]);
     if (r.perfect) out.push(['🏅', `${r.perfect} journée${r.perfect > 1 ? 's' : ''} parfaite${r.perfect > 1 ? 's' : ''}, où tu as tout coché.`]);
   }
-  { const cs = r.days.slice(0, r.elapsed).map(d => S.checkins[d]).filter(Boolean); if (cs.length) out.push(['😴', `Sommeil moyen : <b>${fh(avg(cs.map(c => c.sleep)))}</b> sur ${cs.length} nuit${cs.length > 1 ? 's' : ''}, énergie ${fmt(avg(cs.map(c => c.energy)))}/5.`]); }
+  { const cs = r.days.slice(0, r.elapsed).map(d => S.checkins[d]).filter(Boolean); if (cs.length) out.push(['😴', `Sommeil moyen : <b>${fh(avg(cs.map(c => c.sleep)))}</b> sur ${cs.length} nuit${cs.length > 1 ? 's' : ''}${cs.some(c => !c.auto) ? `, énergie ${fmt(avg(cs.filter(c => !c.auto).map(c => c.energy)))}/5` : ''}.`]); }
   if (r.sport.n) out.push(['💪', `${r.sport.n} séance${r.sport.n > 1 ? 's' : ''} pour ${r.sport.min} min${r.sport.km ? ` et ${fmt(r.sport.km)} km` : ''}. Objectif : ${S.sportTarget}/semaine.`]);
   else if (r.elapsed >= 3) out.push(['🏃', `Aucune séance pour l'instant. Ton objectif est de ${S.sportTarget} par semaine.`]);
   if (r.flexBudget > 0) out.push(r.flex <= r.flexBudget ? ['💎', `Dépenses du quotidien sous contrôle : ${eur(r.flex)} pour ${eur(r.flexBudget)} prévus.`] : ['⚠️', `Dépenses du quotidien au-dessus du budget : ${eur(r.flex)} pour ${eur(r.flexBudget)} prévus.`]);
@@ -753,7 +753,7 @@ function weekSays(r) {
 // Boost programme les 7 prochains jours et saute ce qui est déjà fait aujourd'hui.
 const LN = NATIVE ? (window.Capacitor.Plugins?.LocalNotifications || window.Capacitor.registerPlugin?.('LocalNotifications')) : null;
 let NPERM = 'prompt', NT = 0;
-const remDone = (id, d) => id === 'matin' ? !!S.checkins?.[d]
+const remDone = (id, d) => id === 'matin' ? !!S.checkins?.[d] && !S.checkins[d].auto
   : id === 'sport' ? S.workouts.some(w => w.date === d)
   : id === 'soir' ? (S.habits.length ? S.habits.every(h => h.log?.[d]) : true) && !!S.journal?.[d]
   : id === 'bilan' ? !!S.reviews?.[weekStart(d)]?.savedAt : false;
@@ -809,6 +809,81 @@ if (LN) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) queueNotifs(); else pushWidget(); });
   setTimeout(() => { planNotifs(); pushWidget(); }, 1500);   // au lancement
 }
+
+/* ---------- Apple Santé (appli iPhone) ---------- */
+// Lit les séances et le sommeil enregistrés par l'Apple Watch. Tout reste sur le téléphone.
+const HB = NATIVE ? (window.Capacitor.Plugins?.HealthBridge || window.Capacitor.registerPlugin?.('HealthBridge')) : null;
+const ld = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const lhm = t => { const x = new Date(t); x.setMinutes(Math.round(x.getMinutes() / 5) * 5); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
+let HBUSY = false, HDEV = false;
+HB?.available().then(r => { HDEV = !!r.dev; }).catch(() => {});
+function nightsFromSamples(items) {
+  const by = {};
+  items.filter(x => +new Date(x.end) <= Date.now()).forEach(x => { const k = ld(new Date(x.end).getTime() + 9 * 3600e3); (by[k] ??= []).push(x); });   // la nuit appartient au matin du réveil
+  const out = {};
+  Object.entries(by).forEach(([k, xs]) => {
+    // Les phases de l'Apple Watch (léger, profond, paradoxal) sont plus précises que « endormi » de l'iPhone
+    const stages = xs.some(x => [3, 4, 5].includes(x.value)) ? [3, 4, 5] : [1];
+    const asl = xs.filter(x => stages.includes(x.value)).map(x => [+new Date(x.start), +new Date(x.end)]).sort((a, b) => a[0] - b[0]);
+    if (!asl.length || k > today()) return;
+    // blocs séparés de plus de 2 h (ex. une sieste) : on garde le plus long, la vraie nuit
+    const blocks = []; asl.forEach(r => { const B = blocks[blocks.length - 1]; if (B && r[0] - B.end <= 2 * 36e5) { B.parts.push(r); B.end = Math.max(B.end, r[1]); } else blocks.push({ parts: [r], end: r[1] }); });
+    const size = B => { let tot = 0, [cs, ce] = B.parts[0]; B.parts.slice(1).forEach(([a, b]) => { if (a > ce) { tot += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); }); return tot + ce - cs; };
+    const main = blocks.reduce((m, B) => size(B) > size(m) ? B : m);
+    const h = Math.round(size(main) / 36e5 * 4) / 4; if (h < 1 || h > 16) return;
+    out[k] = { bed: lhm(main.parts[0][0]), wake: lhm(main.end), sleep: h };
+  });
+  return out;
+}
+async function healthSync(manual) {
+  if (!HB || DEMO || !S.health?.on || HBUSY) return;
+  if (!manual && S.health.at && Date.now() - S.health.at < 10 * 60e3) return;
+  HBUSY = true;
+  try {
+    const since = new Date(S.health.last ? S.health.last - 3 * 864e5 : Date.now() - 30 * 864e5).toISOString();
+    let nw = 0, nn = 0;
+    if (S.health.workouts !== false) {
+      const { items } = await HB.workouts({ since });
+      items.forEach(x => {
+        if (S.workouts.some(w => w.hk === x.uuid)) return;
+        const date = ld(x.start), twin = S.workouts.find(w => !w.hk && w.date === date && w.type === x.type && Math.abs((+w.duration || 0) - x.minutes) <= 15);
+        if (twin) { twin.hk = x.uuid; return; }                              // déjà notée à la main
+        const w = { id: uid(), type: x.type, date, duration: Math.max(1, x.minutes), distance: x.km || 0, feel: 4, note: `⌚ ${x.source}${x.kcal ? ` · ${x.kcal} kcal` : ''}`, hk: x.uuid };
+        S.workouts.push(w); try { feedGoals(w); } catch { } nw++;
+      });
+    }
+    if (S.health.sleep !== false) {
+      const { items } = await HB.sleep({ since });
+      Object.entries(nightsFromSamples(items)).forEach(([d, n]) => {
+        const c = S.checkins[d];
+        if (!c) { S.checkins[d] = { ...n, energy: 3, mood: 3, auto: true, src: 'sante' }; nn++; }
+        else if (c.auto) Object.assign(c, n);
+        else c.watch = n.sleep;                                                 // check-in à la main : on garde tes heures
+      });
+    }
+    S.health.last = S.health.at = Date.now(); save(); render(false);
+    if (nw || nn || manual) toast(nw || nn ? `⌚ Apple Santé : ${[nw ? `${nw} séance${nw > 1 ? 's' : ''}` : '', nn ? `${nn} nuit${nn > 1 ? 's' : ''}` : ''].filter(Boolean).join(' et ')} importée${nw + nn > 1 ? 's' : ''}` : '⌚ Rien de nouveau dans Apple Santé');
+  } catch (e) { console.warn('santé', e); if (manual) toast('Apple Santé : ' + (e.message || 'erreur')); }
+  finally { HBUSY = false; }
+}
+async function healthConnect() {
+  if (!HB) return;
+  try { await HB.authorize(); S.health = { ...(S.health || {}), on: true, workouts: S.health?.workouts ?? true, sleep: S.health?.sleep ?? true }; save(); await healthSync(true); }
+  catch (e) { toast('Apple Santé : ' + (e.message || 'accès refusé')); }
+}
+function healthCard() {
+  if (!HB) return '';
+  const h = S.health || {};
+  return `<div class="card"><div class="card-h"><h3>❤️ Apple Santé</h3>${h.on ? '<span class="pill">✓ Connecté</span>' : ''}</div>
+    <p class="mut" style="font-size:13.5px;margin-top:-4px">Tu as une Apple Watch ? Boost récupère tes <b>séances</b> et ton <b>sommeil</b> tout seul. Les données restent sur ton téléphone.</p>
+    ${h.on ? `<div class="rem"><label class="switch"><input type="checkbox" data-hk="workouts" ${h.workouts !== false ? 'checked' : ''}><i></i></label><div class="txt"><b>🏃 Séances de sport</b><span>Course, muscu, vélo, natation…</span></div></div>
+      <div class="rem"><label class="switch"><input type="checkbox" data-hk="sleep" ${h.sleep !== false ? 'checked' : ''}><i></i></label><div class="txt"><b>😴 Sommeil</b><span>Heure de coucher, de réveil et sommeil réel</span></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-g" data-act="hk-sync">Synchroniser maintenant</button>${HDEV ? '<button class="btn btn-g" data-act="hk-seed">Données d’essai</button>' : ''}</div>
+      <p class="dim" style="font-size:12px;margin-top:10px">${h.at ? 'Dernière synchro : ' + new Date(h.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}Pour retirer l’accès : Réglages iPhone → Santé → Accès aux données → Boost.</p>`
+    : `<button class="btn btn-p" data-act="hk-connect" style="margin-top:6px">Connecter Apple Santé</button>`}</div>`;
+}
+document.addEventListener('change', e => { const k = e.target.dataset?.hk; if (!k) return; S.health[k] = e.target.checked; save(); if (e.target.checked) healthSync(true); });
+if (HB) { document.addEventListener('visibilitychange', () => { if (!document.hidden) healthSync(); }); setTimeout(() => healthSync(), 2500); }
 
 /* ---------- Rappels : export calendrier ---------- */
 function icsEscape(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
@@ -961,7 +1036,7 @@ const SAVINGS_RE = /livret|epargne|assurance vie|placement|\bpea\b|virement inte
 
 /* ---------- Le jeu : série, XP, niveaux, records ---------- */
 function lifeStreak() { const any = d => S.habits.some(h => h.log[d]); let d = today(); if (!any(d)) d = addDays(d, -1); let n = 0; while (any(d)) { n++; d = addDays(d, -1); } return n; }
-function xp() { let x = Object.keys(S.journal || {}).length * 5 + (S.challenges || []).filter(c => c.status === 'won').reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0) + Object.keys(S.checkins || {}).length * 5 + S.workouts.length * 25 + Object.keys(S.reviews || {}).length * 50; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
+function xp() { let x = Object.keys(S.journal || {}).length * 5 + (S.challenges || []).filter(c => c.status === 'won').reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0) + Object.values(S.checkins || {}).filter(c => !c.auto).length * 5 + S.workouts.length * 25 + Object.keys(S.reviews || {}).length * 50; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
 function level() { const x = xp(); let l = 1; while (100 * l * l <= x) l++; const lo = 100 * (l - 1) * (l - 1), hi = 100 * l * l; return { l, x, p: Math.round((x - lo) / (hi - lo) * 100), rest: hi - x }; }
 const TITLES = ['Débutant', 'Apprenti', 'Régulier', 'Motivé', 'Discipliné', 'Machine', 'Inarrêtable', 'Légende'];
 function records() {
@@ -1058,7 +1133,7 @@ function avgBed(list) { // heure moyenne de coucher (les heures après minuit co
   const a = Math.round(avg(ms)) % 1440; return String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0');
 }
 function sleepLinks() {
-  const T = S.sleepTarget, since = addDays(today(), -60), days = Object.entries(S.checkins).filter(([d]) => d >= since && d <= today());
+  const T = S.sleepTarget, since = addDays(today(), -60), days = Object.entries(S.checkins).filter(([d, c]) => d >= since && d <= today() && !c.auto);
   const good = days.filter(([, c]) => c.sleep >= T), bad = days.filter(([, c]) => c.sleep < T), out = [];
   if (good.length < 4 || bad.length < 4) return { out, need: Math.max(0, 8 - days.length) };
   const eG = avg(good.map(([, c]) => c.energy)), eB = avg(bad.map(([, c]) => c.energy));
@@ -1080,7 +1155,7 @@ function sleepChart() {
   s += `<line x1="${L}" x2="${W}" y1="${y(S.sleepTarget)}" y2="${y(S.sleepTarget)}" stroke="#818cf8" stroke-dasharray="4 5" opacity=".8"/>`;
   const pts = [];
   ns.forEach(([d, c], i) => { const cx = L + gw * i + gw / 2;
-    if (c) { const h = ch * Math.min(c.sleep, max) / max; s += `<rect class="bar-r" x="${cx - bw / 2}" y="${T + ch - h}" width="${bw}" height="${h}" rx="6" fill="${c.sleep >= S.sleepTarget ? '#818cf8' : 'rgba(129,140,248,.38)'}"><title>${fdate(d, { weekday: 'long', day: 'numeric', month: 'short' })} : ${fh(c.sleep)} · énergie ${c.energy}/5</title></rect>`; pts.push([cx, y(c.energy * 2)]); }
+    if (c) { const h = ch * Math.min(c.sleep, max) / max; s += `<rect class="bar-r" x="${cx - bw / 2}" y="${T + ch - h}" width="${bw}" height="${h}" rx="6" fill="${c.sleep >= S.sleepTarget ? '#818cf8' : 'rgba(129,140,248,.38)'}"><title>${fdate(d, { weekday: 'long', day: 'numeric', month: 'short' })} : ${fh(c.sleep)}${c.auto ? ' · ⌚ Apple Watch' : ` · énergie ${c.energy}/5`}</title></rect>`; if (!c.auto) pts.push([cx, y(c.energy * 2)]); }
     else s += `<rect x="${cx - bw / 2}" y="${T + ch - 3}" width="${bw}" height="3" rx="1.5" fill="rgba(255,255,255,.1)"/>`;
     if (i % 2 === 1 || i === 13) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${i === 13 ? "auj." : fdate(d, { day: 'numeric' })}</text>`; });
   if (pts.length > 1) s += `<path d="${pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fbbf24"/>`).join('');
@@ -1088,7 +1163,7 @@ function sleepChart() {
 }
 function sleepSection() {
   const wk = nights(7).map(([, c]) => c).filter(Boolean), pw = Array.from({ length: 7 }, (_, i) => S.checkins[addDays(today(), -7 - i)]).filter(Boolean);
-  const aS = avg(wk.map(c => c.sleep)), aE = avg(wk.map(c => c.energy)), pS = avg(pw.map(c => c.sleep));
+  const aS = avg(wk.map(c => c.sleep)), aE = avg(wk.filter(c => !c.auto).map(c => c.energy)), pS = avg(pw.map(c => c.sleep));
   const L = sleepLinks(), c0 = S.checkins[today()];
   return `<section class="grid g-2-1">
     <div class="card"><div class="card-h"><h3>😴 Sommeil & énergie</h3><button class="link" data-act="checkin">${c0 ? 'Modifier ce matin' : '+ Check-in du matin'}</button></div>
@@ -1105,15 +1180,15 @@ function sleepSection() {
 function checkinModal() {
   const c = S.checkins[today()], last = Object.entries(S.checkins).sort().pop()?.[1];
   const bed = c?.bed || last?.bed || '23:00', wake = c?.wake || last?.wake || '07:00';
-  modal('☀️ Check-in du matin', `
+  modal('☀️ Check-in du matin', `${c?.auto ? `<p class="mut" style="margin:-8px 0 12px;font-size:13.5px">⌚ Heures récupérées depuis Apple Santé : ${fh(c.sleep)} de sommeil réel.</p>` : ''}
     <div class="row2"><div class="field"><label>Couché à</label><input class="inp num" name="bed" type="time" value="${bed}" required></div>
     <div class="field"><label>Levé à</label><input class="inp num" name="wake" type="time" value="${wake}" required></div></div>
-    <div class="sl-dur" id="sl-dur">Nuit de <b>${fh(sleepHours(bed, wake))}</b></div>
+    <div class="sl-dur" id="sl-dur">Nuit de <b>${fh(c?.auto ? c.sleep : sleepHours(bed, wake))}</b></div>
     <div class="field"><label>Ton énergie ce matin</label></div>
     <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${ENERGY.map((e, i) => `<input type="radio" name="energy" value="${i + 1}" id="en${i}" ${(c?.energy || 3) === i + 1 ? 'checked' : ''}><label for="en${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
     <div class="field"><label>Ton humeur</label></div>
     <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${MOODS.map((e, i) => `<input type="radio" name="mood" value="${i + 1}" id="mo${i}" ${(c?.mood || 3) === i + 1 ? 'checked' : ''}><label for="mo${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>`,
-    f => { const hrs = sleepHours(f.bed, f.wake); if (hrs < 1 || hrs > 16) { toast('🤔 Vérifie tes heures : ça fait une nuit de ' + fh(hrs)); return false; } const first = !c; S.checkins[today()] = { bed: f.bed, wake: f.wake, sleep: sleepHours(f.bed, f.wake), energy: +f.energy, mood: +f.mood };
+    f => { const hrs = sleepHours(f.bed, f.wake); if (hrs < 1 || hrs > 16) { toast('🤔 Vérifie tes heures : ça fait une nuit de ' + fh(hrs)); return false; } const first = !c || c.auto, same = c?.auto && f.bed === c.bed && f.wake === c.wake; S.checkins[today()] = { bed: f.bed, wake: f.wake, sleep: same ? c.sleep : sleepHours(f.bed, f.wake), energy: +f.energy, mood: +f.mood, ...(c?.src ? { src: c.src } : {}) };
       toast(first ? `😴 +5 XP · Nuit de ${fh(sleepHours(f.bed, f.wake))} notée` : '✏️ Check-in modifié'); });
 }
 
@@ -1376,7 +1451,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.3 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.4 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1504,7 +1579,7 @@ function monthStats(m) {
   const xpM = ck.length * 5 + wo.length * 25 + checks * 10 + revs * 50 + won.reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0);
   const r = { m, md, inc: s.inc, exp: s.exp, net: s.net, rate: s.inc ? Math.round(s.net / s.inc * 100) : null, dExp: pv.exp ? Math.round((s.exp - pv.exp) / pv.exp * 100) : null, topCat, nTx: tx.length, zero,
     wo: wo.length, pwo, min: wo.reduce((a, w) => a + (+w.duration || 0), 0), km: Math.round(wo.reduce((a, w) => a + (+w.distance || 0), 0) * 10) / 10, fav: Object.entries(types).sort((a, b) => b[1] - a[1])[0]?.[0],
-    nCk: ck.length, sleep: ck.length ? avg(ck.map(x => x[1].sleep)) : null, energy: ck.length ? avg(ck.map(x => x[1].energy)) : null, best,
+    nCk: ck.length, sleep: ck.length ? avg(ck.map(x => x[1].sleep)) : null, energy: ck.some(x => !x[1].auto) ? avg(ck.filter(x => !x[1].auto).map(x => x[1].energy)) : null, best,
     checks, hRate: possible ? Math.round(checks / possible * 100) : null, topH, bestRun, won, xp: xpM };
   // le titre du mois : le domaine où tu as le plus brillé
   const sc = [['l’épargnant', r.rate !== null ? r.rate / 30 : 0, '🐷'], ['le sportif', r.wo / Math.max(4, S.sportTarget * 4), '🏃'], ['la régularité', (r.hRate || 0) / 80, '🔥'], ['le dormeur', r.sleep ? (r.sleep / S.sleepTarget) * (r.nCk / md) : 0, '😴']].sort((a, b) => b[1] - a[1])[0];
@@ -1899,7 +1974,8 @@ function insights() {
   const intent = S.reviews?.[addDays(weekStart(today()), -7)]?.focus;
   const fc = S.tx.length ? forecast() : null;
   const ck = S.checkins?.[today()];
-  if (ck) out.push([ENERGY[ck.energy - 1], `Nuit de ${fh(ck.sleep)}`, ck.sleep >= S.sleepTarget ? `Bien reposé : énergie ${ck.energy}/5. Profites-en pour attaquer ta tâche la plus dure.` : `Un peu court (objectif ${fh(S.sleepTarget)}). Couche-toi plus tôt ce soir : ${(() => { const m = (toMin(ck.wake) - S.sleepTarget * 60 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0'); })()} pour te lever à la même heure.`]);
+  if (ck?.auto) out.push(['⌚', `Nuit de ${fh(ck.sleep)}`, `Mesurée par ta montre${ck.sleep < S.sleepTarget ? ` (objectif ${fh(S.sleepTarget)}) : couche-toi plus tôt ce soir` : ' : bien reposé'}. <button class="link" data-act="checkin">Dis comment tu te sens</button>`]);
+  else if (ck) out.push([ENERGY[ck.energy - 1], `Nuit de ${fh(ck.sleep)}`, ck.sleep >= S.sleepTarget ? `Bien reposé : énergie ${ck.energy}/5. Profites-en pour attaquer ta tâche la plus dure.` : `Un peu court (objectif ${fh(S.sleepTarget)}). Couche-toi plus tôt ce soir : ${(() => { const m = (toMin(ck.wake) - S.sleepTarget * 60 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0'); })()} pour te lever à la même heure.`]);
   if (intent) out.push(['🧭', 'Ton intention de la semaine', esc(intent)]);
   { const su = activeSubs(), y = su.reduce((a, x) => a + x.yearly, 0), up = su.find(x => x.up); if (up) out.push(['📈', `${esc(up.name)} a augmenté`, `+${eur(up.up, 2)} par mois, soit ${eur(up.up * 12)} de plus par an. Ça vaut toujours le coup ?`]); else if (su.length >= 3 && dayN <= 10) out.push(['🔎', `Tes abonnements : ${eur(y)} par an`, `${su.length} paiements qui reviennent chaque mois. Un que tu n’utilises plus ? <button class="link" data-act="go" data-v="finances">Voir</button>`]); }
   const s = sums(monthTx(m));
@@ -1929,7 +2005,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.3</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.4</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1959,7 +2035,7 @@ function vDashboard() {
     ${kpi('Épargné ce mois', eur(s.net), `<span class="delta ${rateS >= 20 ? 'up' : rateS >= 0 ? 'flat' : 'down'}">${rateS}% des revenus</span>`, 'var(--ok)')}
     ${kpi('Objectifs', gAvg + '%', `<span class="delta flat">${S.goals.filter(g => pct(g) === 100).length}/${S.goals.length} atteints</span>`, 'var(--acc)')}
   </section>`,
-    alerts: () => `${new Date().getHours() >= 18 && !S.journal[today()] ? `<div class="checkin jr-quick"><span class="em">🌙</span><div><b>Ta victoire du jour</b><span>Une phrase sur ce dont tu es fier aujourd’hui · +5 XP</span></div><form id="jr-f" autocomplete="off"><input class="inp" placeholder="Ex. ${JR_PH[new Date().getDate() % JR_PH.length]}" aria-label="Ta victoire du jour" enterkeyhint="done"><button class="btn btn-p">OK</button></form></div>` : ''}${!S.checkins[today()] && new Date().getHours() >= 4 ? `<button class="checkin" data-act="checkin"><span class="em">☀️</span><div><b>Check-in du matin</b><span>Comment as-tu dormi ? 5 secondes, +5 XP</span></div><span class="link">→</span></button>` : ''}
+    alerts: () => `${S.checkins[today()]?.auto ? `<button class="checkin" data-act="checkin"><span class="em">⌚</span><div><b>Ta montre a noté une nuit de ${fh(S.checkins[today()].sleep)}</b><span>Comment tu te sens ? 2 touches, +5 XP</span></div><span class="link">→</span></button>` : ''}${new Date().getHours() >= 18 && !S.journal[today()] ? `<div class="checkin jr-quick"><span class="em">🌙</span><div><b>Ta victoire du jour</b><span>Une phrase sur ce dont tu es fier aujourd’hui · +5 XP</span></div><form id="jr-f" autocomplete="off"><input class="inp" placeholder="Ex. ${JR_PH[new Date().getDate() % JR_PH.length]}" aria-label="Ta victoire du jour" enterkeyhint="done"><button class="btn btn-p">OK</button></form></div>` : ''}${!S.checkins[today()] && new Date().getHours() >= 4 && !S.health?.on ? `<button class="checkin" data-act="checkin"><span class="em">☀️</span><div><b>Check-in du matin</b><span>Comment as-tu dormi ? 5 secondes, +5 XP</span></div><span class="link">→</span></button>` : ''}
   ${nudges().map(([em, t, d, v]) => `<button class="nudge" data-act="nudge" data-v="${v}"><span class="em">${em}</span><div><b>${t}</b><span>${d}</span></div><span class="link">→</span></button>`).join('')}`,
     challenges: () => challengesSection(true),
     networth: () => { if (!S.accounts.length) return ''; const nw = netWorth(), m1 = netWorth(addDays(today(), -30)), ser = nwSeries().map(x => x[1]);
@@ -2205,6 +2281,7 @@ function vSettings() {
       <div class="row2">${Object.keys(CATS_OUT).map(c => `<div class="field"><label>${c} (€)</label><input class="inp num" type="number" min="0" step="10" name="b_${c}" value="${S.budgets[c] || ''}"></div>`).join('')}</div>
       <button class="btn btn-p" type="submit">Enregistrer</button>
     </form>
+    ${healthCard()}
     <div class="card">
       <div class="card-h"><h3>🔔 Rappels quotidiens</h3></div>
       ${S.reminders.map(r => `<div class="rem"><label class="switch"><input type="checkbox" data-rem="${r.id}" data-f="on" ${r.on ? 'checked' : ''}><i></i></label>
@@ -2437,6 +2514,9 @@ document.addEventListener('click', e => {
     case 'ff': FF = k; return render(false);
     case 'ftab': FTAB = k; return render(false);
     case 'recap': return openRecap();
+    case 'hk-connect': return healthConnect();
+    case 'hk-sync': return healthSync(true);
+    case 'hk-seed': return HB.authorize().then(() => HB.seedDemo()).then(() => healthSync(true)).catch(err => toast(err.message));
     case 'notif-test': return testNotif();
     case 'sub-open': return subModal(k);
     case 'journal': return journalModal(k || today());
