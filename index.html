@@ -206,6 +206,20 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Objectifs en étapes ----- */
+.gsteps{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.gst{display:flex;align-items:center;gap:4px;border-radius:10px;transition:background .15s}
+.gst:hover{background:var(--sub)}
+.gst>button:first-child{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:7px 6px;font-size:14px;min-height:38px}
+.gst .ck{width:20px;height:20px;border-radius:6px;border:2px solid var(--line2);display:grid;place-items:center;font-size:11px;color:transparent;flex:none;transition:.15s}
+.gst.ok .ck{background:var(--c,var(--ok));border-color:var(--c,var(--ok));color:#000}.gst.ok span:last-child{color:var(--mut);text-decoration:line-through}
+.gst.next>button:first-child span:last-child{font-weight:600}.gst.next .ck{border-color:var(--c,var(--acc))}
+.gst .gx{width:30px;height:30px;border-radius:8px;color:var(--mut);font-size:16px;opacity:0;flex:none}.gst:hover .gx{opacity:1}
+@media (hover:none){.gst .gx{opacity:.5}}
+.gst-add input{width:100%;background:transparent;border:1px dashed var(--line2);border-radius:10px;padding:9px 10px;font-size:14px;color:var(--txt);font-family:inherit}
+.gst-add input:focus{outline:none;border-style:solid;border-color:var(--acc)}
+.gst-more{font-size:12.5px;color:var(--mut);padding:2px 6px}
+form.k-steps .only-num,form:not(.k-steps) .only-steps{display:none}
 /* ----- Récap du mois ----- */
 .rc{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#000;animation:in .25s}
 .rc-st{position:relative;width:min(440px,100vw);height:min(860px,100dvh);overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none}
@@ -569,7 +583,7 @@ function demo() {
     goals: [
       { id: uid(), area: 'sport', title: 'Courir 100 km ce mois-ci', current: 58, target: 100, unit: 'km', step: 5, deadline: eom },
       { id: uid(), area: 'sport', title: 'Atteindre 75 kg', current: 3.2, target: 6, unit: 'kg perdus', step: .5, deadline: addDays(t0, 90) },
-      { id: uid(), area: 'pro', title: "Lancer la v1 de mon appli", current: 35, target: 100, unit: '%', step: 5, deadline: addDays(t0, 75) },
+      { id: uid(), area: 'pro', title: "Lancer la v1 de mon appli", kind: 'steps', deadline: addDays(t0, 75), steps: ['Écrire le plan', 'Faire une étude de marché', 'Créer la page de présentation', 'Ajouter les comptes', 'Mettre en place le paiement', 'Trouver 10 premiers clients'].map((t, i) => ({ id: 'st' + i, t, done: i < 3, at: i < 3 ? addDays(t0, -20 + i * 6) : undefined })) },
       { id: uid(), area: 'pro', title: 'Lire 12 livres business', current: 7, target: 12, unit: 'livres', step: 1, deadline: addDays(t0, 200) },
       { id: uid(), area: 'finance', title: 'Épargne de précaution', account: 'acc-epargne', current: 4200, target: 10000, unit: '€', step: 100, deadline: addDays(t0, 300) },
       { id: uid(), area: 'finance', title: 'Investir en ETF', account: 'acc-invest', current: 1500, target: 5000, unit: '€', step: 100, deadline: addDays(t0, 365) },
@@ -610,6 +624,7 @@ function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??
   // Garde-fous : données venant d'un fichier ou d'une ancienne version
   S.tx = S.tx.filter(t => t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && isFinite(+t.amount)).map(t => (t.amount = Math.abs(+t.amount), t.type = t.type === 'in' ? 'in' : 'out', t.cat ??= 'Autre', t));
   S.goals.forEach(g => { g.current = +g.current || 0; g.target = +g.target || 0; g.step = +g.step || 1; g.area = AREAS[g.area] ? g.area : 'pro'; });
+  S.goals.forEach(g => { if (g.steps) syncSteps(g); });
   S.habits.forEach(h => h.log ??= {}); S.workouts = S.workouts.filter(w => w && w.date);
 }
 function fresh(name) {
@@ -636,6 +651,7 @@ save();
 const monthTx = m => S.tx.filter(t => t.date.slice(0, 7) === m);
 function sums(list) { let inc = 0, exp = 0; list.forEach(t => t.type === 'in' ? inc += t.amount : exp += t.amount); return { inc, exp, net: inc - exp }; }
 function byCat(m) { const o = {}; monthTx(m).filter(t => t.type === 'out').forEach(t => o[t.cat] = (o[t.cat] || 0) + t.amount); return Object.entries(o).sort((a, b) => b[1] - a[1]); }
+function syncSteps(g) { g.kind = 'steps'; g.target = g.steps.length; g.current = g.steps.filter(x => x.done).length; g.unit = 'étapes'; g.step = 1; }
 const pct = g => !(+g.target > 0) ? (+g.current > 0 ? 100 : 0) : clamp(Math.round((+g.current || 0) / g.target * 100), 0, 100);
 function streak(h) { let d = today(); if (!h.log[d]) d = addDays(d, -1); let n = 0; while (h.log[d]) { n++; d = addDays(d, -1); } return n; }
 function rate(h, days = 30) { let n = 0; for (let i = 0; i < days; i++) if (h.log[addDays(today(), -i)]) n++; return Math.round(n / days * 100); }
@@ -1273,7 +1289,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.7 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.8 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1734,7 +1750,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.7</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.8</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1953,11 +1969,11 @@ function vGoals() {
     <div class="card goal ${p === 100 ? 'won' : ''}" style="--c:${AREAS[g.area].color}">
       <div class="goal-top"><span class="tag">${AREAS[g.area].label}</span><div style="display:flex"><button class="icon-btn" data-act="edit-goal" data-id="${g.id}" title="Modifier">${ic('edit')}</button><button class="icon-btn" data-act="del-goal" data-id="${g.id}" title="Supprimer">${ic('x')}</button></div></div>
       <h4>${esc(g.title)}</h4>
-      <div class="goal-num num"><b>${fmt(g.current)}</b> / ${fmt(g.target)} ${esc(g.unit)}</div>
+      <div class="goal-num num"><b>${fmt(g.current)}</b> / ${fmt(g.target)} ${g.steps ? `étape${g.target > 1 ? 's' : ''}` : esc(g.unit)}</div>
       <div><div class="bar"><i style="width:${p}%"></i></div><div class="goal-foot" style="margin-top:7px"><span class="num">${p}%</span><span>${daysLeft(g)}</span></div></div>
       ${pace(g) ? `<div class="pace">${pace(g)}</div>` : ''}
       ${(e => e ? `<div class="eta ${e.cls}">${e.html}</div>` : '')(eta(g))}
-      <div class="step"><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="-1">− ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="1">+ ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-set" data-id="${g.id}">Valeur…</button></div>
+      ${g.steps ? stepsList(g) : `<div class="step"><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="-1">− ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="1">+ ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-set" data-id="${g.id}">Valeur…</button></div>`}
     </div>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🎯</div>Aucun objectif ici. Fixe-toi un cap !</div>`}${badgesSection()}`;
 }
 
@@ -2098,19 +2114,46 @@ function workoutModal() {
       const h = S.habits.find(x => /sport|séance|entraîn/i.test(x.name)); if (h && w.date) h.log[w.date] = true;
     });
 }
+function goalKind() { const f = document.querySelector('.overlay form'); if (!f || !f.kind) return; const st = f.kind.value === 'steps'; f.classList.toggle('k-steps', st);
+  f.querySelectorAll('.only-num input,.only-num select').forEach(i => i.disabled = st); f.querySelectorAll('.only-steps textarea').forEach(i => i.disabled = !st); }
+document.addEventListener('change', e => { if (e.target.name === 'kind' && e.target.form?.querySelector('[name=steps]')) goalKind(); });
 function goalModal(g) {
   const e = g || { area: 'sport', title: '', current: 0, target: '', unit: '', step: 1, deadline: '' };
+  const isSt = !!e.steps;
   modal(g ? "Modifier l'objectif" : 'Nouvel objectif', `
+    <div class="field"><label>Suivi</label><div class="seg"><input type="radio" name="kind" value="num" id="gk-n" ${isSt ? '' : 'checked'}><label for="gk-n">🔢 Un chiffre</label><input type="radio" name="kind" value="steps" id="gk-s" ${isSt ? 'checked' : ''}><label for="gk-s">☑️ Des étapes</label></div></div>
     <div class="field"><label>Domaine</label><select class="inp" name="area">${Object.entries(AREAS).map(([k, a]) => `<option value="${k}" ${e.area === k ? 'selected' : ''}>${a.em} ${a.label}</option>`).join('')}</select></div>
     <div class="field"><label>Objectif</label><input class="inp" name="title" required value="${esc(e.title)}" placeholder="Ex. Courir un semi-marathon"></div>
-    <div class="row2"><div class="field"><label>Où j'en suis</label><input class="inp num" name="current" type="number" step="any" value="${e.current}" required></div>
+    <div class="field only-steps"><label>Les étapes, une par ligne</label><textarea class="inp" name="steps" rows="6" placeholder="Écrire le plan&#10;Créer le site&#10;Trouver 10 premiers clients">${esc((e.steps || []).map(x => x.t).join('\n'))}</textarea></div>
+    <div class="row2 only-num"><div class="field"><label>Où j'en suis</label><input class="inp num" name="current" type="number" step="any" value="${e.current}" required></div>
     <div class="field"><label>Cible</label><input class="inp num" name="target" type="number" step="any" min="0.01" value="${e.target}" required></div></div>
-    <div class="row2"><div class="field"><label>Unité</label><input class="inp" name="unit" value="${esc(e.unit)}" placeholder="km, €, livres, %…"></div>
+    <div class="row2 only-num"><div class="field"><label>Unité</label><input class="inp" name="unit" value="${esc(e.unit)}" placeholder="km, €, livres, %…"></div>
     <div class="field"><label>Pas des boutons +/−</label><input class="inp num" name="step" type="number" step="any" min="0.01" value="${e.step || 1}"></div></div>
     <div class="field"><label>Échéance</label><input class="inp" name="deadline" type="date" value="${e.deadline || ''}"></div>
-    ${S.accounts.length ? `<div class="field"><label>Lié à un compte (avance tout seul)</label><select class="inp" name="account"><option value="">— Aucun —</option>${S.accounts.map(a => `<option value="${a.id}" ${e.account === a.id ? 'selected' : ''}>${ACC_TYPES[a.type]?.em || ''} ${esc(a.name)}</option>`).join('')}</select></div>` : ''}`,
-    f => { const d = { area: f.area, title: f.title.trim(), current: +f.current, target: +f.target, unit: f.unit.trim(), step: +f.step || 1, deadline: f.deadline, account: f.account || undefined }; if (d.account) { const a = S.accounts.find(x => x.id === d.account); if (a) d.current = Math.abs(accVal(a) ?? d.current); } if (g) Object.assign(g, d); else { S.goals.push({ id: uid(), ...d }); toast('🎯 Objectif créé'); } });
+    ${S.accounts.length ? `<div class="field only-num"><label>Lié à un compte (avance tout seul)</label><select class="inp" name="account"><option value="">— Aucun —</option>${S.accounts.map(a => `<option value="${a.id}" ${e.account === a.id ? 'selected' : ''}>${ACC_TYPES[a.type]?.em || ''} ${esc(a.name)}</option>`).join('')}</select></div>` : ''}`,
+    f => { if (f.kind === 'steps') { const lines = f.steps.split('\n').map(x => x.trim()).filter(Boolean); if (!lines.length) { toast('Ajoute au moins une étape'); return false; }
+        const old = g?.steps || [], steps = lines.map(t => { const o = old.find(x => x.t === t); return o || { id: uid(), t, done: false }; });
+        const d = { area: f.area, title: f.title.trim(), deadline: f.deadline, steps }; delete d.account;
+        if (g) { Object.assign(g, d); delete g.account; } else { g = { id: uid(), ...d }; S.goals.push(g); toast('🎯 Objectif créé : coche les étapes au fur et à mesure'); } syncSteps(g); return; }
+      if (g?.steps) { delete g.steps; delete g.kind; }
+      const d = { area: f.area, title: f.title.trim(), current: +f.current, target: +f.target, unit: f.unit.trim(), step: +f.step || 1, deadline: f.deadline, account: f.account || undefined }; if (d.account) { const a = S.accounts.find(x => x.id === d.account); if (a) d.current = Math.abs(accVal(a) ?? d.current); } if (g) Object.assign(g, d); else { S.goals.push({ id: uid(), ...d }); toast('🎯 Objectif créé'); } });
+  goalKind();
 }
+const GOPEN = {};
+function stepsList(g) {
+  const nx = g.steps.findIndex(x => !x.done), many = g.steps.length > 6 && !GOPEN[g.id];
+  // replié : les étapes faites les plus récentes + les suivantes
+  const shown = many ? g.steps.map((x, i) => [x, i]).filter(([x, i]) => i >= Math.max(0, nx - 2) && i < Math.max(0, nx - 2) + 6) : g.steps.map((x, i) => [x, i]);
+  return `<div class="gsteps">${shown.map(([x, i]) => `<div class="gst ${x.done ? 'ok' : ''} ${i === nx ? 'next' : ''}"><button data-act="gst-toggle" data-id="${g.id}" data-k="${x.id}" aria-pressed="${!!x.done}"><span class="ck">✓</span><span>${esc(x.t)}</span></button><button class="gx" data-act="gst-del" data-id="${g.id}" data-k="${x.id}" aria-label="Supprimer l’étape">×</button></div>`).join('')}
+    ${many ? `<button class="gst-more" data-act="gst-all" data-id="${g.id}">Voir les ${g.steps.length} étapes</button>` : g.steps.length > 6 ? `<button class="gst-more" data-act="gst-all" data-id="${g.id}">Replier</button>` : ''}
+    <form class="gst-add" data-gid="${g.id}"><input placeholder="+ Ajouter une étape" aria-label="Nouvelle étape" enterkeyhint="done"></form></div>`;
+}
+document.addEventListener('submit', e => {
+  const f = e.target.closest('.gst-add'); if (!f) return; e.preventDefault();
+  const g = S.goals.find(x => x.id === f.dataset.gid), t = f.querySelector('input').value.trim(); if (!g || !t) return;
+  g.steps.push({ id: uid(), t, done: false }); syncSteps(g); save(); render(false);
+  document.querySelector(`.gst-add[data-gid="${g.id}"] input`)?.focus();
+});
 function goalSetModal(g) {
   modal('Mettre à jour', `<p class="mut" style="margin:-8px 0 14px">${esc(g.title)}</p><div class="field"><label>Valeur actuelle (${esc(g.unit) || 'unité'})</label><input class="inp num" name="v" type="number" step="any" value="${g.current}" required></div>`,
     f => { const was = pct(g); g.current = +f.v; celebrate(g, was); });
@@ -2244,6 +2287,10 @@ document.addEventListener('click', e => {
     case 'add-goal': return goalModal();
     case 'edit-goal': return goalModal(goal());
     case 'del-goal': if (confirm('Supprimer cet objectif ?')) { S.goals = S.goals.filter(g => g.id !== id); save(); render(false); } return;
+    case 'gst-toggle': { const g = goal(), x = g.steps.find(y => y.id === k), was = pct(g); x.done = !x.done; x.at = x.done ? today() : undefined; syncSteps(g); save(); render(false);
+      if (x.done && pct(g) < 100) { const left = g.target - g.current; toast(`✅ ${x.t} · plus que ${left} étape${left > 1 ? 's' : ''}`); } celebrate(g, was); return; }
+    case 'gst-del': { const g = goal(); g.steps = g.steps.filter(y => y.id !== k); if (!g.steps.length) { delete g.steps; delete g.kind; g.target = 1; g.current = 0; g.unit = ''; } else syncSteps(g); save(); return render(false); }
+    case 'gst-all': GOPEN[id] = !GOPEN[id]; return render(false);
     case 'goal-step': { const g = goal(), was = pct(g); g.current = Math.max(0, Math.round((g.current + (+k) * (g.step || 1)) * 100) / 100); save(); render(false); celebrate(g, was); return; }
     case 'goal-set': return goalSetModal(goal());
     case 'add-habit': return habitModal();
