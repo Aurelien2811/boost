@@ -192,6 +192,19 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line2);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:500;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:toast .35s var(--ease)}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
+.check-row{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut);margin:-2px 0 14px;cursor:pointer}
+.check-row input{width:18px;height:18px;accent-color:#f4f4f5}
+.rec-badge{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--mut);border:1px solid var(--line2);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.tx{cursor:pointer}
+.feel{letter-spacing:1px;font-size:12px}
+.onb{text-align:center;max-width:400px}
+.onb .big-logo{width:72px;height:72px;border-radius:22px;background:var(--grad);display:grid;place-items:center;margin:4px auto 18px;box-shadow:0 14px 40px rgba(255,255,255,.15)}
+.onb .big-logo svg{width:36px;height:36px;stroke:#0a0a0b}
+.onb h2{font-size:24px;margin-bottom:8px}
+.onb p{color:var(--mut);font-size:14px;margin-bottom:20px}
+.onb .feat{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mut);margin-bottom:22px}
+.onb .btn{width:100%;justify-content:center;padding:13px}
+.onb .acts2{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .streak-box{margin-top:auto;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .streak-box .fl{font-size:22px}.streak-box b{display:block;font-size:15px}.streak-box span{font-size:12px;color:var(--mut)}
 .lvl{display:flex;flex-direction:column;gap:6px;min-width:170px}
@@ -266,6 +279,7 @@ const ICONS = {
   check: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12 3 3 5-6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   tick: '<path d="m5 12 5 5 9-10"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -277,6 +291,8 @@ const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const CATS_OUT = { Logement: '#e4e4e7', Courses: '#60a5fa', Transport: '#38bdf8', Restaurants: '#f472b6', Loisirs: '#a3e635', Santé: '#34d399', Abonnements: '#f59e0b', Shopping: '#fb7185', Autre: '#94a3b8' };
 const CATS_IN = ['Salaire', 'Freelance', 'Autre revenu'];
 const AREAS = { sport: { label: 'Sport', color: 'var(--sport)', em: '🏃' }, pro: { label: 'Pro', color: 'var(--pro)', em: '🚀' }, finance: { label: 'Finance', color: 'var(--finance)', em: '💰' } };
+const WTYPES = { Course: '🏃', Muscu: '🏋️', Vélo: '🚴', Natation: '🏊', Marche: '🚶', 'Sport co': '⚽', Yoga: '🧘', Autre: '💪' };
+const FEELS = ['😫', '😕', '🙂', '😀', '🔥'];
 const QUOTES = [
   "Petit pas chaque jour, grand chemin chaque année.",
   "La discipline, c'est choisir ce que tu veux le plus plutôt que ce que tu veux maintenant.",
@@ -314,6 +330,15 @@ function demo() {
     { id: uid(), name: 'Aucune dépense inutile', em: '🛡️' },
     { id: uid(), name: 'Coucher avant 23h', em: '🌙' },
   ].map((h, i) => { const log = {}; for (let d = 1; d < 40; d++) if (rnd() < [.6, .75, .5, .7, .55][i] || d < 3 + i) log[addDays(t0, -d)] = true; return { ...h, log }; });
+  const workouts = [];
+  for (let d = 56; d >= 0; d--) if (rnd() < .42) { const ty = rnd() < .5 ? 'Course' : rnd() < .75 ? 'Muscu' : 'Vélo'; const dur = ty === 'Course' ? r(28, 55) : ty === 'Muscu' ? r(45, 75) : r(50, 100);
+    workouts.push({ id: uid(), date: addDays(t0, -d), type: ty, duration: dur, distance: ty === 'Course' ? Math.round(dur / 5.8 * 10) / 10 : ty === 'Vélo' ? r(18, 40) : 0, feel: r(2, 4), note: '' }); }
+  const next = shiftMonth(m0, 1);
+  const recurring = [
+    { id: uid(), type: 'in', amount: 2450, cat: 'Salaire', label: 'Salaire', day: 1, from: next, done: [] },
+    { id: uid(), type: 'out', amount: 780, cat: 'Logement', label: 'Loyer', day: 3, from: next, done: [] },
+    { id: uid(), type: 'out', amount: 47, cat: 'Abonnements', label: 'Netflix + Spotify + salle', day: 5, from: next, done: [] },
+  ];
   const eom = addDays(shiftMonth(m0, 1) + '-01', -1);
   return {
     name: 'toi',
@@ -326,14 +351,35 @@ function demo() {
       { id: uid(), area: 'finance', title: 'Épargne de précaution', current: 4200, target: 10000, unit: '€', step: 100, deadline: addDays(t0, 300) },
       { id: uid(), area: 'finance', title: 'Investir en ETF', current: 1500, target: 5000, unit: '€', step: 100, deadline: addDays(t0, 365) },
     ],
-    habits,
+    habits, workouts, recurring,
     budgets: { Logement: 800, Courses: 400, Transport: 90, Restaurants: 150, Loisirs: 150, Santé: 50, Abonnements: 50, Shopping: 120, Autre: 80 },
   };
 }
 const store = (() => { try { const t = '__t'; localStorage.setItem(t, t); localStorage.removeItem(t); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v }; } })();
+const FIRST = !store.getItem(KEY);
 function load() { try { return JSON.parse(store.getItem(KEY)) || demo(); } catch { return demo(); } }
 let S = load();
 const save = () => store.setItem(KEY, JSON.stringify(S));
+const DEFAULT_BUDGETS = { Logement: 800, Courses: 400, Transport: 90, Restaurants: 150, Loisirs: 150, Santé: 50, Abonnements: 50, Shopping: 120, Autre: 80 };
+function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; }
+function fresh(name) {
+  return { name: name || 'toi', tx: [], goals: [], workouts: [], recurring: [], budgets: { ...DEFAULT_BUDGETS },
+    habits: [['Séance de sport', '💪'], ['Lire 20 minutes', '📚'], ['Coucher avant 23h', '🌙']].map(([n, e]) => ({ id: uid(), name: n, em: e, log: {} })) };
+}
+// Ajoute automatiquement les paiements récurrents arrivés à échéance
+function applyRecurring() {
+  let added = 0;
+  S.recurring.forEach(r => {
+    r.done ??= [];
+    for (let m = r.from; m <= curMonth(); m = shiftMonth(m, 1)) {
+      const date = `${m}-${String(clamp(r.day, 1, 28)).padStart(2, '0')}`;
+      if (date <= today() && !r.done.includes(m)) { S.tx.push({ id: uid(), type: r.type, amount: r.amount, cat: r.cat, label: r.label, date, rec: r.id }); r.done.push(m); added++; }
+    }
+  });
+  return added;
+}
+migrate();
+const AUTO_ADDED = applyRecurring();
 save();
 
 /* ---------- Calculs ---------- */
@@ -344,9 +390,27 @@ const pct = g => clamp(Math.round(g.current / g.target * 100), 0, 100);
 function streak(h) { let d = today(); if (!h.log[d]) d = addDays(d, -1); let n = 0; while (h.log[d]) { n++; d = addDays(d, -1); } return n; }
 function rate(h, days = 30) { let n = 0; for (let i = 0; i < days; i++) if (h.log[addDays(today(), -i)]) n++; return Math.round(n / days * 100); }
 
+/* ---------- Sport ---------- */
+const weekStart = ds => { const d = new Date(ds + 'T12:00'); return addDays(ds, -((d.getDay() + 6) % 7)); };
+function weekStats(start) { const end = addDays(start, 6), ws = S.workouts.filter(w => w.date >= start && w.date <= end);
+  return { n: ws.length, min: ws.reduce((a, w) => a + (+w.duration || 0), 0), km: ws.reduce((a, w) => a + (+w.distance || 0), 0) }; }
+function activeWeeks() { let w = weekStart(today()), n = 0; if (!weekStats(w).n) w = addDays(w, -7); while (weekStats(w).n) { n++; w = addDays(w, -7); } return n; }
+// Une séance fait avancer les objectifs sport qui s'y rapportent (km, séances, minutes)
+function feedGoals(w) {
+  const done = [];
+  S.goals.filter(g => g.area === 'sport' && pct(g) < 100).forEach(g => {
+    const u = (g.unit || '').toLowerCase(); let add = 0;
+    if (u.includes('km') && +w.distance) add = +w.distance;
+    else if (u.includes('séance') || u.includes('seance')) add = 1;
+    else if (u.startsWith('min')) add = +w.duration;
+    if (add) { const was = pct(g); g.current = Math.round((g.current + add) * 10) / 10; done.push(g.title); celebrate(g, was); }
+  });
+  return done;
+}
+
 /* ---------- Le jeu : série, XP, niveaux, records ---------- */
 function lifeStreak() { const any = d => S.habits.some(h => h.log[d]); let d = today(); if (!any(d)) d = addDays(d, -1); let n = 0; while (any(d)) { n++; d = addDays(d, -1); } return n; }
-function xp() { let x = 0; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
+function xp() { let x = S.workouts.length * 25; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
 function level() { const x = xp(); let l = 1; while (100 * l * l <= x) l++; const lo = 100 * (l - 1) * (l - 1), hi = 100 * l * l; return { l, x, p: Math.round((x - lo) / (hi - lo) * 100), rest: hi - x }; }
 const TITLES = ['Débutant', 'Apprenti', 'Régulier', 'Motivé', 'Discipliné', 'Machine', 'Inarrêtable', 'Légende'];
 function records() {
@@ -411,12 +475,12 @@ function donut(m) {
       <text x="90" y="104" text-anchor="middle" fill="#eef1f7" font-size="19" font-weight="700">${eur(total)}</text></svg>
     <div class="donut-legend">${cats.slice(0, 6).map(([c, v]) => `<div class="dl"><i style="background:${CATS_OUT[c] || '#94a3b8'}"></i><span>${c}</span><b class="num">${eur(v)}</b></div>`).join('')}</div></div>`;
 }
-function deltaBadge(cur, prev, goodWhenUp = true) {
+function deltaBadge(cur, prev, goodWhenUp = true, lbl = 'm-1') {
   if (!prev) return `<span class="delta flat">—</span>`;
   const d = Math.round((cur - prev) / Math.abs(prev) * 100);
-  if (d === 0) return `<span class="delta flat">= mois dernier</span>`;
+  if (d === 0) return `<span class="delta flat">= ${lbl === 'm-1' ? 'mois dernier' : 'sem. dernière'}</span>`;
   const good = goodWhenUp ? d > 0 : d < 0;
-  return `<span class="delta ${good ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}% vs m-1</span>`;
+  return `<span class="delta ${good ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}% vs ${lbl}</span>`;
 }
 function daysLeft(g) {
   if (!g.deadline) return '';
@@ -447,20 +511,22 @@ function insights() {
   if (best && best[1] >= 2) out.push(['🔥', `${best[1]} jours d'affilée`, `« ${esc(best[0].name)} » : ne casse pas la série !`]);
   const near = S.goals.filter(g => pct(g) < 100).sort((a, b) => pct(b) - pct(a))[0];
   if (near) out.push(['🚀', `Presque : ${pct(near)}%`, `« ${esc(near.title)} » est ton objectif le plus proche.`]);
+  const wk = weekStats(weekStart(today()));
+  out.splice(1, 0, wk.n ? ['💪', `${wk.n} séance${wk.n > 1 ? 's' : ''} cette semaine`, `${wk.min} min${wk.km ? ` · ${fmt(wk.km)} km` : ''}. Ton corps te remercie.`] : ['🏃', 'Pas encore de sport cette semaine', 'Une petite séance aujourd’hui ? Même 20 minutes comptent.']);
   return out.slice(0, 4);
 }
 
 /* ---------- Navigation ---------- */
 let view = 'dashboard', FM = curMonth(), FF = 'all', GA = 'all';
-const VIEWS = [['dashboard', 'Accueil', 'home'], ['finances', 'Finances', 'wallet'], ['goals', 'Objectifs', 'target'], ['habits', 'Habitudes', 'check'], ['settings', 'Réglages', 'gear']];
+const VIEWS = [['dashboard', 'Accueil', 'home'], ['finances', 'Finances', 'wallet'], ['sport', 'Sport', 'pulse'], ['goals', 'Objectifs', 'target'], ['habits', 'Habitudes', 'check'], ['settings', 'Réglages', 'gear']];
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.2</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.3</div>`;
 }
 function render(anim = true) {
   renderNav();
-  const html = { dashboard: vDashboard, finances: vFinances, goals: vGoals, habits: vHabits, settings: vSettings }[view]();
+  const html = { dashboard: vDashboard, finances: vFinances, sport: vSport, goals: vGoals, habits: vHabits, settings: vSettings }[view]();
   $('#main').innerHTML = `<div class="${anim ? 'view' : ''}">${html}</div>`;
 }
 function go(v) { view = v; render(); scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -534,13 +600,61 @@ function vFinances() {
       ${budgetCats.map(c => { const v = cats[c] || 0, b = S.budgets[c] || 0, pp = b ? Math.round(v / b * 100) : 100; return `<div class="budget" style="--c:${pp > 100 ? 'var(--bad)' : CATS_OUT[c]}"><div class="t"><span>${c}</span><span class="num ${pp > 100 ? 'over' : ''}">${eur(v)} / ${b ? eur(b) : '—'}</span></div><div class="bar"><i style="width:${clamp(pp, 0, 100)}%"></i></div></div>`; }).join('')}
     </div>
   </section>
+  ${S.recurring.length ? `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>🔁 Paiements récurrents</h3><span class="mut" style="font-size:13px">Ajoutés automatiquement chaque mois</span></div>
+    ${S.recurring.map(r => { const col = r.type === 'in' ? '#22c55e' : (CATS_OUT[r.cat] || '#94a3b8'); return `<div class="tx" style="cursor:default"><div class="ico" style="background:${col}22;color:${col}">${esc(r.cat[0])}</div><div class="info"><b>${esc(r.label || r.cat)}</b><span>Le ${r.day} de chaque mois · ${esc(r.cat)}</span></div><div class="amt num ${r.type}">${r.type === 'in' ? '+' : '−'}${eur(r.amount, 2)}</div><button class="icon-btn" data-act="del-rec" data-id="${r.id}" title="Arrêter">${ic('x')}</button></div>`; }).join('')}</div>` : ''}
   <div class="card">
     <div class="card-h"><h3>Transactions</h3><div class="chips">${[['all', 'Tout'], ['out', 'Dépenses'], ['in', 'Revenus']].map(([k, l]) => `<button class="chip ${FF === k ? 'on' : ''}" data-act="ff" data-k="${k}">${l}</button>`).join('')}</div></div>
     ${shown.length ? Object.entries(groups).map(([d, ts]) => `<div class="tx-day">${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>` + ts.map(t => {
       const col = t.type === 'in' ? '#22c55e' : (CATS_OUT[t.cat] || '#94a3b8');
-      return `<div class="tx"><div class="ico" style="background:${col}22;color:${col}">${esc(t.cat[0])}</div><div class="info"><b>${esc(t.label || t.cat)}</b><span>${esc(t.cat)}</span></div><div class="amt num ${t.type}">${t.type === 'in' ? '+' : '−'}${eur(t.amount, 2)}</div><button class="icon-btn" data-act="del-tx" data-id="${t.id}" title="Supprimer">${ic('x')}</button></div>`;
+      return `<div class="tx" data-act="edit-tx" data-id="${t.id}"><div class="ico" style="background:${col}22;color:${col}">${esc(t.cat[0])}</div><div class="info"><b>${esc(t.label || t.cat)}${t.rec ? '<span class="rec-badge">AUTO</span>' : ''}</b><span>${esc(t.cat)}</span></div><div class="amt num ${t.type}">${t.type === 'in' ? '+' : '−'}${eur(t.amount, 2)}</div><button class="icon-btn" data-act="del-tx" data-id="${t.id}" title="Supprimer">${ic('x')}</button></div>`;
     }).join('')).join('') : `<div class="empty"><div class="big">💸</div>Aucune transaction pour ce mois.</div>`}
   </div>`;
+}
+
+/* ---------- Vue : Sport ---------- */
+function vSport() {
+  const w0 = weekStart(today()), cur = weekStats(w0), prev = weekStats(addDays(w0, -7));
+  const weeks = Array.from({ length: 8 }, (_, i) => addDays(w0, -7 * (7 - i)));
+  const data = weeks.map(w => weekStats(w));
+  const max = Math.max(60, ...data.map(d => d.min)) * 1.1;
+  const W = 600, H = 200, L = 40, B = 26, T = 8, ch = H - B - T, gw = (W - L) / 8, bw = Math.min(34, gw * .5);
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 3; i++) { const y = T + ch - ch * i / 3; svg += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.06)"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${Math.round(max * i / 3)}</text>`; }
+  data.forEach((d, i) => { const cx = L + gw * i + gw / 2, h = ch * d.min / max, last = i === 7;
+    svg += `<rect class="bar-r" x="${cx - bw / 2}" y="${T + ch - h}" width="${bw}" height="${h}" rx="6" fill="${last ? 'url(#gs)' : 'rgba(255,255,255,.22)'}"><title>Semaine du ${new Date(weeks[i] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : ${d.n} séance(s), ${d.min} min</title></rect>`;
+    svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${last ? 'cette sem.' : new Date(weeks[i] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</text>`; });
+  svg += `<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient></defs></svg>`;
+  const since = addDays(today(), -29), recent = S.workouts.filter(w => w.date >= since);
+  const types = {}; recent.forEach(w => types[w.type] = (types[w.type] || 0) + 1);
+  const tmax = Math.max(1, ...Object.values(types));
+  const list = [...S.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+  const sg = S.goals.filter(g => g.area === 'sport');
+  return `
+  <header class="top">
+    <div><p class="eyebrow">Sport</p><h1>Ton corps, ta machine</h1></div>
+    <button class="btn btn-p" data-act="add-workout">${ic('plus')} Nouvelle séance</button>
+  </header>
+  <section class="kpis">
+    ${kpi('Séances cette semaine', cur.n, deltaBadge(cur.n, prev.n, true, 'sem-1'), 'var(--sport)')}
+    ${kpi('Minutes cette semaine', cur.min, deltaBadge(cur.min, prev.min, true, 'sem-1'), 'var(--sport)')}
+    ${kpi('Km cette semaine', fmt(cur.km), deltaBadge(cur.km, prev.km, true, 'sem-1'), 'var(--sport)')}
+    ${kpi('Semaines actives', activeWeeks(), '<span class="delta flat">d’affilée</span>', 'var(--warn)')}
+  </section>
+  <section class="grid g-2-1">
+    <div class="card"><div class="card-h"><h3>Minutes d'entraînement</h3><span class="mut" style="font-size:13px">8 dernières semaines</span></div><div class="chart">${svg}</div></div>
+    <div class="card"><div class="card-h"><h3>Tes activités</h3><span class="mut" style="font-size:13px">30 jours</span></div>
+      ${Object.keys(types).length ? Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<div class="budget" style="--c:var(--sport)"><div class="t"><span>${WTYPES[t] || '💪'} ${esc(t)}</span><span class="num">${n} séance${n > 1 ? 's' : ''}</span></div><div class="bar"><i style="width:${Math.round(n / tmax * 100)}%"></i></div></div>`).join('') : '<div class="empty">Aucune séance ces 30 derniers jours.</div>'}
+    </div>
+  </section>
+  <section class="grid g-2-1">
+    <div class="card"><div class="card-h"><h3>Dernières séances</h3></div>
+      ${list.length ? list.map(w => `<div class="tx" style="cursor:default"><div class="ico" style="background:rgba(34,197,94,.12);font-size:18px">${WTYPES[w.type] || '💪'}</div><div class="info"><b>${esc(w.type)}${w.note ? ' · ' + esc(w.note) : ''}</b><span>${new Date(w.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · <span class="feel">${FEELS[(w.feel || 3) - 1]}</span></span></div><div class="amt num">${w.duration} min${+w.distance ? ` · ${fmt(w.distance)} km` : ''}</div><button class="icon-btn" data-act="del-workout" data-id="${w.id}" title="Supprimer">${ic('x')}</button></div>`).join('') : `<div class="empty"><div class="big">🏃</div>Note ta première séance : elle fera aussi avancer tes objectifs sport.</div>`}
+    </div>
+    <div class="card"><div class="card-h"><h3>Objectifs sport</h3><button class="link" data-act="add-goal">+ Ajouter</button></div>
+      ${sg.length ? sg.map(g => `<div class="prog-row" style="--c:var(--sport)"><div class="t"><span>${esc(g.title)}</span><span class="num">${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit)}</span></div><div class="bar"><i style="width:${pct(g)}%"></i></div></div>`).join('') : '<div class="empty">Aucun objectif sport.</div>'}
+      <p class="mut" style="font-size:12px;margin-top:12px">💡 Un objectif en <b>km</b>, <b>séances</b> ou <b>minutes</b> avance tout seul quand tu notes une séance.</p>
+    </div>
+  </section>`;
 }
 
 /* ---------- Vue : Objectifs ---------- */
@@ -620,18 +734,48 @@ function modal(title, body, onSubmit) {
   setTimeout(() => o.querySelector('input:not([type=radio]),select')?.focus(), 50);
   const esck = e => { if (e.key === 'Escape') { close(); removeEventListener('keydown', esck); } }; addEventListener('keydown', esck);
 }
-function txModal() {
+function txModal(t) {
   const opts = `<optgroup label="Dépenses">${Object.keys(CATS_OUT).map(c => `<option>${c}</option>`).join('')}</optgroup><optgroup label="Revenus">${CATS_IN.map(c => `<option>${c}</option>`).join('')}</optgroup>`;
-  modal('Nouvelle transaction', `
-    <div class="seg"><input type="radio" name="type" value="out" id="t-out" checked><label for="t-out">Dépense</label><input type="radio" name="type" value="in" id="t-in"><label for="t-in">Revenu</label></div>
-    <div class="field"><label>Montant (€)</label><input class="inp num" name="amount" type="number" step="0.01" min="0.01" required placeholder="0,00" inputmode="decimal"></div>
-    <div class="field"><label>Libellé</label><input class="inp" name="label" placeholder="Ex. Courses Carrefour"></div>
+  const isIn = t?.type === 'in';
+  modal(t ? 'Modifier la transaction' : 'Nouvelle transaction', `
+    <div class="seg"><input type="radio" name="type" value="out" id="t-out" ${isIn ? '' : 'checked'}><label for="t-out">Dépense</label><input type="radio" name="type" value="in" id="t-in" ${isIn ? 'checked' : ''}><label for="t-in">Revenu</label></div>
+    <div class="field"><label>Montant (€)</label><input class="inp num" name="amount" type="number" step="0.01" min="0.01" required placeholder="0,00" inputmode="decimal" value="${t ? t.amount : ''}"></div>
+    <div class="field"><label>Libellé</label><input class="inp" name="label" placeholder="Ex. Courses Carrefour" value="${esc(t?.label || '')}"></div>
     <div class="row2"><div class="field"><label>Catégorie</label><select class="inp" name="cat" id="cat-sel">${opts}</select></div>
-    <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${today()}" required></div></div>`,
-    f => { S.tx.push({ id: uid(), type: f.type, amount: Math.abs(+f.amount), cat: f.cat, label: f.label.trim(), date: f.date }); FM = f.date.slice(0, 7); toast(f.type === 'in' ? '💰 Revenu ajouté' : '🧾 Dépense ajoutée'); });
+    <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${t ? t.date : today()}" required></div></div>
+    ${t ? `<button type="button" class="btn btn-d" data-act="del-tx" data-id="${t.id}" style="margin-bottom:6px">Supprimer cette transaction</button>` : `<label class="check-row"><input type="checkbox" name="repeat"> 🔁 Répéter chaque mois (salaire, loyer, abonnement…)</label>`}`,
+    f => {
+      const d = { type: f.type, amount: Math.abs(+f.amount), cat: f.cat, label: f.label.trim(), date: f.date };
+      if (t) { Object.assign(t, d); toast('✏️ Transaction modifiée'); }
+      else {
+        const tx = { id: uid(), ...d };
+        if (f.repeat) { const r = { id: uid(), type: d.type, amount: d.amount, cat: d.cat, label: d.label, day: +d.date.slice(8), from: d.date.slice(0, 7), done: [d.date.slice(0, 7)] }; tx.rec = r.id; S.recurring.push(r); }
+        S.tx.push(tx); applyRecurring();
+        toast(f.repeat ? '🔁 Ajouté, et répété chaque mois' : f.type === 'in' ? '💰 Revenu ajouté' : '🧾 Dépense ajoutée');
+      }
+      FM = f.date.slice(0, 7);
+    });
   const sel = $('#cat-sel');
   document.querySelectorAll('[name=type]').forEach(r => r.addEventListener('change', () => { sel.value = r.value === 'in' ? 'Salaire' : 'Courses'; }));
-  sel.value = 'Courses';
+  sel.value = t ? t.cat : 'Courses';
+}
+function workoutModal() {
+  modal('Nouvelle séance', `
+    <div class="row2"><div class="field"><label>Activité</label><select class="inp" name="type">${Object.entries(WTYPES).map(([k, e]) => `<option value="${esc(k)}">${e} ${esc(k)}</option>`).join('')}</select></div>
+    <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${today()}" required></div></div>
+    <div class="row2"><div class="field"><label>Durée (min)</label><input class="inp num" name="duration" type="number" min="1" step="1" required placeholder="45" inputmode="numeric"></div>
+    <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.1" placeholder="—" inputmode="decimal"></div></div>
+    <div class="field"><label>Ressenti</label></div>
+    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" id="f${i}" ${i === 3 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
+    <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m"></div>`,
+    f => {
+      const w = { id: uid(), type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() };
+      S.workouts.push(w);
+      const g = feedGoals(w);
+      toast(`💪 +25 XP · Séance ajoutée${g.length ? ` · ${g.length} objectif${g.length > 1 ? 's' : ''} mis à jour` : ''}`);
+      // coche aussi l'habitude sport du jour si elle existe
+      const h = S.habits.find(x => /sport|séance|entraîn/i.test(x.name)); if (h && w.date) h.log[w.date] = true;
+    });
 }
 function goalModal(g) {
   const e = g || { area: 'sport', title: '', current: 0, target: '', unit: '', step: 1, deadline: '' };
@@ -655,6 +799,23 @@ function habitModal() {
 }
 function celebrate(g, was) { if (pct(g) === 100 && was < 100) toast('🏆 Objectif atteint ! Énorme !'); }
 
+function onboarding() {
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal onb"><div class="big-logo">${ic('bolt')}</div><h2>Bienvenue sur Boost</h2>
+    <p>Ton argent, ton sport, tes objectifs et tes habitudes au même endroit. Chaque jour compte, et tu gagnes de l'XP en avançant.</p>
+    <div class="feat"><span>💰 Finances</span><span>🏃 Sport</span><span>🎯 Objectifs</span><span>🔥 Habitudes</span></div>
+    <div class="field" style="text-align:left"><label>Comment tu t'appelles ?</label><input class="inp" id="onb-name" placeholder="Ton prénom" autocomplete="given-name"></div>
+    <div class="acts2"><button class="btn btn-p" data-onb="fresh">Commencer à zéro</button><button class="btn btn-g" data-onb="demo">Explorer avec des exemples</button></div>
+    <p class="dim" style="font-size:12px;margin:14px 0 0">🔒 Tes données restent sur cet appareil.</p></div>`;
+  document.body.appendChild(o);
+  o.addEventListener('click', e => {
+    const b = e.target.closest('[data-onb]'); if (!b) return;
+    const name = $('#onb-name').value.trim();
+    if (b.dataset.onb === 'fresh') S = fresh(name); else { S = demo(); S.name = name || 'toi'; }
+    save(); view = 'dashboard'; render(); o.remove(); toast(`🚀 C'est parti${name ? ', ' + name : ''} !`);
+  });
+}
+
 /* ---------- Toast ---------- */
 let tt; function toast(msg) { document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); clearTimeout(tt); tt = setTimeout(() => t.remove(), 2400); }
 
@@ -668,8 +829,13 @@ document.addEventListener('click', e => {
     case 'month': FM = shiftMonth(FM, +k); return render(false);
     case 'ff': FF = k; return render(false);
     case 'ga': GA = k; return render(false);
-    case 'add-tx': case 'quick-add': return txModal();
-    case 'del-tx': if (confirm('Supprimer cette transaction ?')) { S.tx = S.tx.filter(t => t.id !== id); save(); render(false); } return;
+    case 'add-tx': return txModal();
+    case 'quick-add': return view === 'sport' ? workoutModal() : txModal();
+    case 'edit-tx': return txModal(S.tx.find(t => t.id === id));
+    case 'del-rec': if (confirm('Arrêter ce paiement récurrent ? Les transactions déjà ajoutées restent.')) { S.recurring = S.recurring.filter(r => r.id !== id); save(); render(false); toast('🔁 Paiement récurrent arrêté'); } return;
+    case 'add-workout': return workoutModal();
+    case 'del-workout': if (confirm('Supprimer cette séance ?')) { S.workouts = S.workouts.filter(w => w.id !== id); save(); render(false); } return;
+    case 'del-tx': if (confirm('Supprimer cette transaction ?')) { S.tx = S.tx.filter(t => t.id !== id); document.querySelector('.overlay')?.remove(); save(); render(false); } return;
     case 'add-goal': return goalModal();
     case 'edit-goal': return goalModal(goal());
     case 'del-goal': if (confirm('Supprimer cet objectif ?')) { S.goals = S.goals.filter(g => g.id !== id); save(); render(false); } return;
@@ -680,7 +846,7 @@ document.addEventListener('click', e => {
     case 'hab-toggle': { const h = S.habits.find(x => x.id === id); if (h.log[d]) delete h.log[d]; else { h.log[d] = true; toast('+10 XP · ' + h.name); if (d === today() && S.habits.every(x => x.log[d])) toast('🔥 Journée parfaite ! Toutes tes habitudes sont faites.'); } save(); render(false); return; }
     case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `boost-sauvegarde-${today()}.json`; a.click(); return toast('⬇️ Sauvegarde téléchargée'); }
     case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?")) { S = demo(); save(); render(); toast('✨ Données d\'exemple chargées'); } return;
-    case 'wipe': if (confirm('Tout effacer ? Cette action est définitive (pense à exporter avant).')) { S = { name: S.name, tx: [], goals: [], habits: [], budgets: S.budgets }; save(); render(); toast('Espace remis à zéro'); } return;
+    case 'wipe': if (confirm('Tout effacer ? Cette action est définitive (pense à exporter avant).')) { S = { name: S.name, tx: [], goals: [], habits: [], workouts: [], recurring: [], budgets: S.budgets }; save(); render(); toast('Espace remis à zéro'); } return;
   }
 });
 document.addEventListener('submit', e => {
@@ -691,11 +857,13 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
-  e.target.files[0].text().then(t => { try { const d = JSON.parse(t); if (!Array.isArray(d.tx) || !Array.isArray(d.goals) || !Array.isArray(d.habits)) throw 0; S = { budgets: {}, name: 'toi', ...d }; save(); render(); toast('⬆️ Sauvegarde importée'); } catch { toast('❌ Fichier invalide'); } });
+  e.target.files[0].text().then(t => { try { const d = JSON.parse(t); if (!Array.isArray(d.tx) || !Array.isArray(d.goals) || !Array.isArray(d.habits)) throw 0; S = { budgets: {}, name: 'toi', ...d }; migrate(); save(); render(); toast('⬆️ Sauvegarde importée'); } catch { toast('❌ Fichier invalide'); } });
 });
 
 $('.fab').innerHTML = ic('plus');
 render();
+if (FIRST) onboarding();
+else if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`);
 
 /* ---------- Mode hors-ligne / installation ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
