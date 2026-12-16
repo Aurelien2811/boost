@@ -206,6 +206,16 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Journal ----- */
+.jr-quick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jr-quick .em{font-size:26px}.jr-quick>div{flex:1 1 200px}.jr-quick b{display:block}.jr-quick span{font-size:13px;color:var(--mut)}
+.jr-quick form{display:flex;gap:8px;flex:1 1 100%}.jr-quick input{flex:1}
+.jr-list{display:flex;flex-direction:column;gap:2px}
+.jr{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:10px 6px;border-radius:10px;text-align:left;width:100%;transition:background .15s}
+.jr:hover{background:var(--sub)}.jr .d{font-size:12px;color:var(--mut);padding-top:2px;text-transform:capitalize}
+.jr p{margin:0;font-size:14.5px;line-height:1.45}.jr small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.jr.empty-day p{color:var(--dim);font-style:italic}
+.jr-mo{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 6px 4px;font-weight:600}
 /* ----- Objectifs en étapes ----- */
 .gsteps{display:flex;flex-direction:column;gap:4px;margin-top:2px}
 .gst{display:flex;align-items:center;gap:4px;border-radius:10px;transition:background .15s}
@@ -591,6 +601,7 @@ function demo() {
     habits, workouts, recurring,
     accounts: (() => { const mk = (name, type, vals) => ({ id: 'acc-' + type, name, type, hist: vals.map((v, i) => [shiftMonth(m0, i - vals.length + 1) + (i === vals.length - 1 ? t0.slice(7) : '-01'), v]) });
       return [mk('Compte courant', 'courant', [1520, 1310, 1880, 1460, 1720, 1840]), mk('Livret A', 'epargne', [3100, 3300, 3500, 3750, 4000, 4200]), mk('PEA (ETF monde)', 'invest', [800, 950, 1040, 1180, 1350, 1500]), mk('Crypto', 'crypto', [260, 410, 330, 290, 350, 320])]; })(),
+    journal: (() => { const w = ['Séance faite malgré la fatigue', 'Zéro dépense aujourd’hui', 'Fini la présentation pour le client', 'Couché à 22 h 45', '10 km sans m’arrêter', 'Appelé mes parents', 'Refusé un resto pour tenir mon budget', 'Lu 40 pages', 'Rangé tout l’appart', 'Premier virement sur le PEA']; const j = {}; for (let d = 1; d < 35; d++) { if (rnd() < .35) continue; j[addDays(t0, -d)] = { win: w[d % w.length], ...(rnd() < .3 ? { grat: 'Une belle journée au soleil' } : {}), at: 0 }; } return j; })(),
     challenges: [{ id: uid(), tpl: 'sport10', start: addDays(t0, -12), end: addDays(t0, 17), status: 'active' }, { id: uid(), tpl: 'checkin7', start: addDays(t0, -30), end: addDays(t0, -24), status: 'won', at: addDays(t0, -24) }],
     checkins: (() => { const c = {}; for (let d = 1; d < 40; d++) { if (rnd() < .15) continue; const sl = Math.round((5.5 + rnd() * 3) * 2) / 2; const bedM = 22 * 60 + Math.round(rnd() * 120), wakeM = (bedM + sl * 60) % 1440;
       const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -620,7 +631,7 @@ const DEFAULT_REMINDERS = [
   { id: 'bilan', on: true, time: '19:00', freq: 'weekly', view: 'bilan', title: '📊 Boost : ton bilan de la semaine', text: 'Fais le point et fixe ton intention pour la semaine prochaine (+50 XP).' },
 ];
 const REM_LABEL = { matin: 'Matin', sport: 'Sport', soir: 'Soir', bilan: 'Bilan du dimanche' };
-function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= [];
+function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= []; S.journal ??= {};
   // Garde-fous : données venant d'un fichier ou d'une ancienne version
   S.tx = S.tx.filter(t => t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && isFinite(+t.amount)).map(t => (t.amount = Math.abs(+t.amount), t.type = t.type === 'in' ? 'in' : 'out', t.cat ??= 'Autre', t));
   S.goals.forEach(g => { g.current = +g.current || 0; g.target = +g.target || 0; g.step = +g.step || 1; g.area = AREAS[g.area] ? g.area : 'pro'; });
@@ -879,7 +890,7 @@ const SAVINGS_RE = /livret|epargne|assurance vie|placement|\bpea\b|virement inte
 
 /* ---------- Le jeu : série, XP, niveaux, records ---------- */
 function lifeStreak() { const any = d => S.habits.some(h => h.log[d]); let d = today(); if (!any(d)) d = addDays(d, -1); let n = 0; while (any(d)) { n++; d = addDays(d, -1); } return n; }
-function xp() { let x = (S.challenges || []).filter(c => c.status === 'won').reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0) + Object.keys(S.checkins || {}).length * 5 + S.workouts.length * 25 + Object.keys(S.reviews || {}).length * 50; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
+function xp() { let x = Object.keys(S.journal || {}).length * 5 + (S.challenges || []).filter(c => c.status === 'won').reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0) + Object.keys(S.checkins || {}).length * 5 + S.workouts.length * 25 + Object.keys(S.reviews || {}).length * 50; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
 function level() { const x = xp(); let l = 1; while (100 * l * l <= x) l++; const lo = 100 * (l - 1) * (l - 1), hi = 100 * l * l; return { l, x, p: Math.round((x - lo) / (hi - lo) * 100), rest: hi - x }; }
 const TITLES = ['Débutant', 'Apprenti', 'Régulier', 'Motivé', 'Discipliné', 'Machine', 'Inarrêtable', 'Légende'];
 function records() {
@@ -1113,6 +1124,8 @@ const BADGES = [
   ['review8', '🧭', 'Capitaine', '8 bilans de la semaine', () => [Object.keys(S.reviews).length, 8]],
   ['goal1', '🏆', 'Objectif atteint', 'Atteins un objectif', () => [S.goals.filter(g => pct(g) === 100).length, 1]],
   ['goal5', '👑', 'Bâtisseur', 'Atteins 5 objectifs', () => [S.goals.filter(g => pct(g) === 100).length, 5]],
+  ['jr7', '🌙', 'Fier de toi', '7 victoires dans ton journal', () => [Object.keys(S.journal).length, 7]],
+  ['jr50', '📖', 'Le livre de tes victoires', '50 victoires notées', () => [Object.keys(S.journal).length, 50]],
   ['chal1', '⚔️', 'Défi relevé', 'Réussis ton premier défi', () => [S.challenges.filter(c => c.status === 'won').length, 1]],
   ['chal5', '🎖️', 'Compétiteur', 'Réussis 5 défis', () => [S.challenges.filter(c => c.status === 'won').length, 5]],
   ['acc1', '🏦', 'Gestionnaire', 'Ajoute ton premier compte', () => [S.accounts.length ? 1 : 0, 1]],
@@ -1264,7 +1277,7 @@ const HELP = [
   { id: 'sport', em: '🏃', t: 'Sport et sommeil', s: 'Séances, km, nuits, énergie', b: `<ul><li>Note tes séances (type, durée, distance, ressenti). Fixe ton objectif de séances par semaine dans Réglages.</li><li>Le <b>check-in du matin</b> calcule ta nuit à partir de tes heures de coucher et de lever.</li><li>Après quelques semaines, Boost te montre <b>l’effet de tes nuits</b> sur ton énergie, ton sport et tes dépenses.</li></ul>`, go: ['sport', 'Ouvrir Sport'] },
   { id: 'goals', em: '🎯', t: 'Objectifs, défis et badges', s: 'Ce qui te fait avancer', b: `<ul><li>Un <b>objectif</b> = une valeur actuelle, une cible, une échéance. Les boutons +/− le font avancer ; Boost estime la date où tu l’atteindras.</li><li>Les <b>défis</b> durent 7 à 30 jours (« 7 jours sans resto », « 3 séances cette semaine »…) et rapportent de l’XP. Jusqu’à 3 à la fois.</li><li>Les <b>badges</b> se débloquent tout seuls ; ceux à venir montrent ta progression.</li><li>L’<b>XP</b> vient de tout ce que tu fais : habitudes, séances, check-ins, bilans, défis.</li></ul>`, go: ['goals', 'Ouvrir Objectifs'] },
   { id: 'habits', em: '✅', t: 'Habitudes et séries', s: 'Petites actions, grands effets', b: `<ul><li>Coche une habitude chaque jour où tu la fais. Ta <b>série</b> 🔥 compte les jours d’affilée.</li><li>Le score du jour, sur l’Accueil, montre où tu en es.</li><li>Commence avec <b>2 ou 3 habitudes</b> seulement : mieux vaut tenir que viser trop.</li></ul>`, go: ['habits', 'Ouvrir Habitudes'] },
-  { id: 'bilan', em: '📊', t: 'Bilan de la semaine', s: 'Ta note, tes victoires, ta priorité', b: `<p>Chaque semaine reçoit une <b>note sur 100</b> (habitudes, sport, budget, sommeil). Réponds aux 3 questions (victoire, leçon, priorité) : +50 XP et un historique de tes progrès.</p>`, go: ['bilan', 'Ouvrir le Bilan'] },
+  { id: 'bilan', em: '📊', t: 'Bilan de la semaine', s: 'Ta note, tes victoires, ta priorité', b: `<p>Chaque soir, note ta <b>victoire du jour</b> (carte de l’Accueil après 18 h, ou bouton +) : tu les retrouves dans le Bilan et dans ton journal. Chaque semaine reçoit une <b>note sur 100</b> (habitudes, sport, budget, sommeil). Réponds aux 3 questions (victoire, leçon, priorité) : +50 XP et un historique de tes progrès.</p>`, go: ['bilan', 'Ouvrir le Bilan'] },
   { id: 'remind', em: '⏰', t: 'Rappels', s: 'Dans ton calendrier', b: `<p>Dans Réglages → <b>Rappels</b>, choisis tes heures puis touche « Ajouter à mon calendrier ». Ton iPhone t’enverra les rappels via l’app Calendrier, même Boost fermé.</p>`, go: ['settings', 'Ouvrir Réglages'] },
   { id: 'save', em: '🛡️', t: 'Sauvegarde et changement de téléphone', s: 'Ne jamais perdre tes données', b: `<ul><li>Tes données sont <b>uniquement sur cet appareil</b> : pas de compte, pas de serveur.</li><li>Boost garde des <b>copies automatiques</b> chaque jour sur l’appareil (Réglages → Copies automatiques).</li><li>Fais régulièrement une <b>sauvegarde iCloud</b> : Réglages → Sauvegarder → « Enregistrer dans Fichiers ». Boost te le rappelle.</li><li><b>Nouveau téléphone ?</b> Installe Boost, puis Réglages → « Restaurer depuis un fichier » et choisis ta dernière sauvegarde.</li></ul>`, go: ['settings', 'Ouvrir Réglages'] },
   { id: 'perso', em: '🎨', t: 'Personnaliser', s: 'Thème, couleur, Accueil', b: `<p>Dans Réglages : thème clair ou sombre, couleur d’accent, et l’ordre des blocs de l’Accueil (masque ceux qui ne te servent pas).</p>`, go: ['settings', 'Ouvrir Réglages'] },
@@ -1289,7 +1302,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.8 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.9 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1438,6 +1451,8 @@ function recapSlides(r) {
     <div class="rc-li rc-a"><div><span>Nuits notées</span><b>${r.nCk}</b></div>${r.best ? `<div><span>Meilleure nuit</span><b>${fh(r.best[1].sleep)} · ${fdate(r.best[0], { weekday: 'short', day: 'numeric' })}</b></div>` : ''}<div><span>Énergie moyenne</span><b>${ENERGY[Math.round(r.energy) - 1] || ''} ${String(Math.round(r.energy * 10) / 10).replace('.', ',')}/5</b></div></div>`]);
   if (r.checks) sl.push(['#713f12,#ca8a04', `<div class="rc-k rc-a">Habitudes</div><div class="rc-big rc-a">${r.checks}</div><div class="rc-t rc-a">habitudes cochées</div>
     <div class="rc-li rc-a"><div><span>Réussite</span><b>${r.hRate} %</b></div><div><span>Plus longue série du mois</span><b>${r.bestRun} jours 🔥</b></div>${r.topH ? `<div><span>La plus tenue</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)}</b></div>` : ''}</div>`]);
+  { const js = Object.keys(S.journal).filter(d => d.startsWith(r.m)).sort(); if (js.length) { const pick = js.filter(d => S.journal[d].win).slice(-3).reverse();
+    sl.push(['#312e81,#7c3aed', `<div class="rc-k rc-a">Journal</div><div class="rc-big rc-a">${js.length}</div><div class="rc-t rc-a">victoire${js.length > 1 ? 's' : ''} notée${js.length > 1 ? 's' : ''}</div><div class="rc-li rc-a">${pick.map(d => `<div style="display:block"><span style="opacity:.7;font-size:13px">${fdate(d, { day: 'numeric', month: 'short' })}</span><br>${esc(S.journal[d].win)}</div>`).join('')}</div>`]); } }
   sl.push(['#0c4a6e,#0891b2', `<div class="rc-k rc-a">Progression</div><div class="rc-big rc-a">+${fmt(r.xp)}</div><div class="rc-t rc-a">XP gagnés</div>
     <div class="rc-li rc-a">${r.won.length ? `<div><span>Défis réussis</span><b>${r.won.map(c => CHALS[c.tpl]?.em).join(' ')} ${r.won.length}</b></div>` : ''}<div><span>Niveau actuel</span><b>${level().l} · ${TITLES[Math.min(level().l - 1, TITLES.length - 1)]}</b></div></div>`]);
   sl.push(['#4c1d95,#be185d', `<div class="rc-k rc-a">${M.charAt(0).toUpperCase() + M.slice(1)}, c’était le mois de</div><div class="rc-t rc-a" style="font-size:clamp(40px,12vw,56px);line-height:1">${r.title[2]} ${r.title[0]}</div>
@@ -1482,6 +1497,45 @@ async function shareRecap(r) {
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon récap Boost' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image du récap téléchargée');
 }
+
+/* ---------- Journal : victoire du jour ---------- */
+const JR_PH = ['J’ai fait ma séance alors que je n’avais pas envie', 'Zéro dépense inutile aujourd’hui', 'J’ai fini un dossier important', 'Couché avant 23 h', 'J’ai appelé un ami'];
+function saveWin(d, win, grat) {
+  win = (win || '').trim(); grat = (grat || '').trim(); const first = !S.journal[d];
+  if (!win && !grat) { delete S.journal[d]; save(); render(false); return toast('Victoire effacée'); }
+  S.journal[d] = { win, ...(grat ? { grat } : {}), at: Date.now() }; save(); render(false);
+  toast(first ? `🌙 +5 XP · ${Object.keys(S.journal).length} victoire${Object.keys(S.journal).length > 1 ? 's' : ''} dans ton journal` : '✏️ Victoire modifiée');
+}
+function journalModal(d = today()) {
+  const j = S.journal[d] || {};
+  modal(`🌙 Victoire ${d === today() ? 'du jour' : 'du ' + fdate(d, { weekday: 'long', day: 'numeric', month: 'long' })}`, `
+    <p class="mut" style="margin:-8px 0 14px;font-size:13.5px">Une phrase suffit. Même petite, une victoire compte.</p>
+    <div class="field"><label>🏆 Ta victoire</label><textarea class="inp" name="win" rows="3" placeholder="Ex. ${JR_PH[new Date(d).getDate() % JR_PH.length]}">${esc(j.win || '')}</textarea></div>
+    <div class="field"><label>🙏 Merci pour… <span class="mut" style="font-weight:400">(facultatif)</span></label><input class="inp" name="grat" value="${esc(j.grat || '')}" placeholder="Ce pour quoi tu es reconnaissant"></div>`,
+    f => { saveWin(d, f.win, f.grat); });
+  setTimeout(() => document.querySelector('.overlay [name=win]')?.focus(), 60);
+}
+const jrRow = (d, j) => `<button class="jr ${j ? '' : 'empty-day'}" data-act="journal" data-k="${d}"><span class="d">${fdate(d, { weekday: 'short', day: 'numeric' })}</span><div><p>${j ? esc(j.win || '—') : d === today() ? 'Ajoute ta victoire du jour…' : 'Rien noté'}</p>${j?.grat ? `<small>🙏 ${esc(j.grat)}</small>` : ''}</div></button>`;
+function journalWeek(days) {
+  const n = days.filter(d => S.journal[d]).length;
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>🌙 Tes victoires de la semaine <span class="mut num" style="font-size:12px;font-weight:500">· ${n}/7</span></h3><button class="link" data-act="journal-all">Tout le journal →</button></div>
+    <div class="jr-list">${days.filter(d => d <= today()).reverse().map(d => jrRow(d, S.journal[d])).join('')}</div></div>`;
+}
+let JQ = '';
+function journalAll() {
+  const o = document.createElement('div'); o.className = 'overlay';
+  const draw = () => { const q = norm(JQ.trim()), ds = Object.keys(S.journal).sort().reverse().filter(d => !q || norm((S.journal[d].win || '') + ' ' + (S.journal[d].grat || '')).includes(q));
+    let lastM = '', html = '';
+    ds.forEach(d => { const m = d.slice(0, 7); if (m !== lastM) { html += `<div class="jr-mo">${monthLabel(m, 'long')}</div>`; lastM = m; } html += jrRow(d, S.journal[d]); });
+    o.querySelector('.jr-list').innerHTML = html || `<div class="empty" style="padding:24px">${q ? 'Rien trouvé.' : 'Ton journal est vide pour l’instant. Note ta première victoire ce soir !'}</div>`; };
+  o.innerHTML = `<div class="modal" style="max-width:560px"><h2>📖 Ton journal</h2><p class="mut" style="margin:-8px 0 12px;font-size:13.5px">${Object.keys(S.journal).length} victoires notées. Relis-les les jours sans.</p>
+    <input class="inp" id="jq" type="search" placeholder="Rechercher dans tes victoires…" value="${esc(JQ)}" style="margin-bottom:8px">
+    <div class="jr-list" style="max-height:55vh;overflow:auto"></div><div class="acts"><button class="btn btn-g" data-x>Fermer</button></div></div>`;
+  document.body.appendChild(o); draw();
+  o.querySelector('#jq').addEventListener('input', e => { JQ = e.target.value; draw(); });
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) return o.remove(); const b = e.target.closest('[data-act=journal]'); if (b) { o.remove(); journalModal(b.dataset.k); } });
+}
+document.addEventListener('submit', e => { if (e.target.id !== 'jr-f') return; e.preventDefault(); const v = e.target.querySelector('input').value; if (v.trim()) saveWin(today(), v); });
 
 /* ---------- Apparence ---------- */
 const ACCENTS = {
@@ -1580,11 +1634,11 @@ function saveExpress(again) {
 function quickSheet() {
   if (document.querySelector('.sheet')) return closeSheet();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; const sh = document.createElement('div'); sh.className = 'sheet';
-  sh.innerHTML = [['x-out', '🧾', 'Dépense'], ['x-in', '💰', 'Revenu'], ['add-workout', '🏃', 'Séance de sport'], ['checkin', '😴', 'Check-in sommeil'], ['go-habits', '✅', 'Cocher mes habitudes']].map(([a, e, l]) => `<button data-sh="${a}"><i>${e}</i>${l}</button>`).join('');
+  sh.innerHTML = [['x-out', '🧾', 'Dépense'], ['x-in', '💰', 'Revenu'], ['add-workout', '🏃', 'Séance de sport'], ['checkin', '😴', 'Check-in sommeil'], ['journal', '🌙', 'Victoire du jour'], ['go-habits', '✅', 'Cocher mes habitudes']].map(([a, e, l]) => `<button data-sh="${a}"><i>${e}</i>${l}</button>`).join('');
   document.body.append(bg, sh); $('.fab').classList.add('open');
   bg.addEventListener('click', closeSheet);
   sh.addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b) return; closeSheet(); const a = b.dataset.sh;
-    if (a === 'x-out') expressModal('out'); else if (a === 'x-in') expressModal('in'); else if (a === 'add-workout') workoutModal(); else if (a === 'checkin') checkinModal(); else go('habits'); });
+    if (a === 'x-out') expressModal('out'); else if (a === 'x-in') expressModal('in'); else if (a === 'add-workout') workoutModal(); else if (a === 'checkin') checkinModal(); else if (a === 'journal') journalModal(); else go('habits'); });
 }
 function closeSheet() { document.querySelector('.sheet')?.remove(); document.querySelector('.sheet-bg')?.remove(); $('.fab')?.classList.remove('open'); }
 
@@ -1750,7 +1804,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.8</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.9</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1780,7 +1834,7 @@ function vDashboard() {
     ${kpi('Épargné ce mois', eur(s.net), `<span class="delta ${rateS >= 20 ? 'up' : rateS >= 0 ? 'flat' : 'down'}">${rateS}% des revenus</span>`, 'var(--ok)')}
     ${kpi('Objectifs', gAvg + '%', `<span class="delta flat">${S.goals.filter(g => pct(g) === 100).length}/${S.goals.length} atteints</span>`, 'var(--acc)')}
   </section>`,
-    alerts: () => `${!S.checkins[today()] && new Date().getHours() >= 4 ? `<button class="checkin" data-act="checkin"><span class="em">☀️</span><div><b>Check-in du matin</b><span>Comment as-tu dormi ? 5 secondes, +5 XP</span></div><span class="link">→</span></button>` : ''}
+    alerts: () => `${new Date().getHours() >= 18 && !S.journal[today()] ? `<div class="checkin jr-quick"><span class="em">🌙</span><div><b>Ta victoire du jour</b><span>Une phrase sur ce dont tu es fier aujourd’hui · +5 XP</span></div><form id="jr-f" autocomplete="off"><input class="inp" placeholder="Ex. ${JR_PH[new Date().getDate() % JR_PH.length]}" aria-label="Ta victoire du jour" enterkeyhint="done"><button class="btn btn-p">OK</button></form></div>` : ''}${!S.checkins[today()] && new Date().getHours() >= 4 ? `<button class="checkin" data-act="checkin"><span class="em">☀️</span><div><b>Check-in du matin</b><span>Comment as-tu dormi ? 5 secondes, +5 XP</span></div><span class="link">→</span></button>` : ''}
   ${nudges().map(([em, t, d, v]) => `<button class="nudge" data-act="nudge" data-v="${v}"><span class="em">${em}</span><div><b>${t}</b><span>${d}</span></div><span class="link">→</span></button>`).join('')}`,
     challenges: () => challengesSection(true),
     networth: () => { if (!S.accounts.length) return ''; const nw = netWorth(), m1 = netWorth(addDays(today(), -30)), ser = nwSeries().map(x => x[1]);
@@ -1851,6 +1905,7 @@ function vBilan() {
       return `<div class="day ${fut ? 'fut' : ''} ${dd === today() ? 'now' : ''}"><span class="dn">${fdate(dd, { weekday: 'short' }).replace('.', '')}</span><span class="dd">${+dd.slice(8)}</span>
         <div class="hb" title="${r.perDay[i]}/${r.nh} habitudes"><i style="height:${r.nh ? Math.round(r.perDay[i] / r.nh * 100) : 0}%"></i></div>
         <span class="sp">${wo ? (WTYPES[wo.type] || '💪') : ''}</span><span class="mo num">${fut ? '' : eur(r.perDaySpent[i])}</span></div>`; }).join('')}</div></div>
+  ${journalWeek(r.days)}
   <section class="grid g-1-1">
     <div class="card"><div class="card-h"><h3>Ce que ta semaine dit</h3></div><div class="says">${weekSays(r).map(([em, t]) => `<div><span>${em}</span><span>${t}</span></div>`).join('') || '<div class="mut">Pas encore assez de données cette semaine.</div>'}</div></div>
     <form class="card" data-form="review"><div class="card-h"><h3>Ton retour sur la semaine</h3>${rev.savedAt ? '<span class="pill">✓ Enregistré</span>' : '<span class="pill">+50 XP</span>'}</div>
@@ -2256,6 +2311,8 @@ document.addEventListener('click', e => {
     case 'ff': FF = k; return render(false);
     case 'ftab': FTAB = k; return render(false);
     case 'recap': return openRecap();
+    case 'journal': return journalModal(k || today());
+    case 'journal-all': return journalAll();
     case 'sy-now': return syncNow(true);
     case 'sy-back': AC.step = 'email'; AC.err = ''; return render(false);
     case 'sy-out': if (confirm('Te déconnecter ? Tes données restent sur cet appareil, mais ne se synchroniseront plus.')) signOut(); return;
