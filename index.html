@@ -206,6 +206,30 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Récap du mois ----- */
+.rc{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#000;animation:in .25s}
+.rc-st{position:relative;width:min(440px,100vw);height:min(860px,100dvh);overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none}
+.rc-sl{position:absolute;inset:0;padding:calc(64px + env(safe-area-inset-top)) 28px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--rbg);transition:opacity .35s}
+.rc-sl[hidden]{display:flex;opacity:0;pointer-events:none}
+.rc-bars{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:4px;z-index:3}
+.rc-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}.rc-bars i b{display:block;height:100%;width:0;background:#fff}
+.rc-bars i.done b{width:100%}.rc-bars i.now b{animation:rcbar 6s linear forwards}
+@keyframes rcbar{to{width:100%}}
+.rc-x{position:absolute;top:calc(24px + env(safe-area-inset-top));right:12px;z-index:4;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:22px;display:grid;place-items:center}
+.rc-k{font-size:15px;font-weight:600;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
+.rc-big{font-size:clamp(64px,22vw,104px);font-weight:800;line-height:.92;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.rc-t{font-size:clamp(26px,7.5vw,34px);font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.rc-p{font-size:17px;opacity:.85;line-height:1.45}
+.rc-li{display:flex;flex-direction:column;gap:10px;margin-top:14px}.rc-li div{display:flex;justify-content:space-between;gap:12px;font-size:17px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.12)}.rc-li b{font-variant-numeric:tabular-nums}
+.rc-sl.on .rc-a{animation:rcup .6s cubic-bezier(.2,.8,.2,1) both}.rc-sl.on .rc-a:nth-child(2){animation-delay:.12s}.rc-sl.on .rc-a:nth-child(3){animation-delay:.24s}.rc-sl.on .rc-a:nth-child(4){animation-delay:.36s}.rc-sl.on .rc-a:nth-child(5){animation-delay:.48s}
+@keyframes rcup{from{opacity:0;transform:translateY(24px)}}
+.rc-nav{position:absolute;inset:0;display:grid;grid-template-columns:1fr 2fr;z-index:2}
+.rc-end{position:relative;z-index:3;display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.rc-end button{min-height:50px;border-radius:14px;font-weight:700;font-size:16px}
+.rc-card{border-radius:22px;padding:20px;background:rgba(0,0,0,.28);display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}
+.rc-card div span{display:block;font-size:12px;opacity:.75}.rc-card div b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.recap-cta{background:linear-gradient(135deg,#6d28d9,#db2777 55%,#f59e0b)!important;border:0!important;color:#fff!important}.recap-cta span{color:rgba(255,255,255,.85)!important}
+@media (prefers-reduced-motion:reduce){.rc-sl.on .rc-a,.rc-bars i.now b{animation:none}.rc-bars i.now b{width:100%}}
 .demo-bar{position:sticky;top:0;z-index:60;text-align:center;font-size:13px;padding:8px 12px;background:var(--acc);color:var(--on-acc)}.demo-bar a{color:inherit;font-weight:700}
 /* ----- Aide ----- */
 .help-search{position:relative;margin-bottom:16px}.help-search input{padding-left:42px;font-size:15px}
@@ -727,6 +751,7 @@ function nudges() {
   if (now.getDay() === 0 && h >= 16 && !S.reviews[weekStart(t)]) out.push(['📊', 'C’est dimanche : fais ton bilan', 'Victoire + intention pour la semaine prochaine (+50 XP).', 'bilan']);
   if (now.getDay() === 1 && !S.reviews[addDays(weekStart(t), -7)] && weekReport(addDays(weekStart(t), -7)).elapsed) out.push(['📊', 'Tu n’as pas fait le bilan de la semaine dernière', 'Il n’est pas trop tard : 2 minutes suffisent.', 'bilan-prev']);
   if (S.accounts.length && new Date().getDate() <= 7 && S.accounts.some(a => { const l = a.hist?.[a.hist.length - 1]; return !l || l[0] < curMonth() + '-01'; })) out.push(['🏦', 'Nouveau mois : mets à jour ton patrimoine', 'Note le solde de tes comptes pour suivre ta valeur nette.', 'patri']);
+  { const rm = shiftMonth(curMonth(), -1); if (new Date().getDate() <= 7 && !(S.recapSeen || {})[rm] && hasMonthData(rm)) out.unshift(['🎬', `Ton récap de ${monthLabel(rm, 'long').split(' ')[0]} est prêt`, 'Ton mois en quelques chiffres, à partager si tu veux.', 'recap']); }
   if (backupDue()) out.unshift(['☁️', S.lastBackup ? `Dernière sauvegarde ${ago(S.lastBackup)}` : 'Mets tes données à l’abri', '1 tap pour sauvegarder dans iCloud. Si tu perds ton téléphone, tu ne perds rien.', 'backup']);
   return out.slice(0, 2);
 }
@@ -1248,7 +1273,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.6 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.7 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1355,6 +1380,91 @@ if (syncOn()) {
   addEventListener('online', () => syncNow());
   setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 5 * 60e3);
   if (signedIn()) setTimeout(() => syncNow(), 1500);
+}
+
+/* ---------- Récap du mois ---------- */
+function monthStats(m) {
+  const md = m === curMonth() ? +today().slice(8) : daysInMonth(m), ds = Array.from({ length: md }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`);
+  const tx = monthTx(m), s = sums(tx), pv = sums(monthTx(shiftMonth(m, -1)));
+  const cats = {}; tx.filter(t => t.type === 'out').forEach(t => cats[t.cat] = (cats[t.cat] || 0) + t.amount);
+  const topCat = Object.entries(cats).filter(([c]) => FLEX_CATS(c)).sort((a, b) => b[1] - a[1])[0];
+  const zero = ds.filter(d => d <= today() && !flexOut(d)).length;
+  const wo = S.workouts.filter(w => w.date.slice(0, 7) === m), pwo = S.workouts.filter(w => w.date.slice(0, 7) === shiftMonth(m, -1)).length;
+  const types = {}; wo.forEach(w => types[w.type] = (types[w.type] || 0) + 1);
+  const ck = ds.map(d => [d, S.checkins[d]]).filter(x => x[1]);
+  const best = ck.slice().sort((a, b) => b[1].sleep - a[1].sleep)[0];
+  const checks = S.habits.reduce((a, h) => a + ds.filter(d => h.log[d]).length, 0), possible = S.habits.length * md;
+  const topH = S.habits.map(h => [h, ds.filter(d => h.log[d]).length]).sort((a, b) => b[1] - a[1])[0];
+  let run = 0, bestRun = 0; ds.forEach(d => { run = S.habits.some(h => h.log[d]) ? run + 1 : 0; bestRun = Math.max(bestRun, run); });
+  const won = S.challenges.filter(c => c.status === 'won' && (c.at || '').slice(0, 7) === m);
+  const revs = Object.keys(S.reviews).filter(w => w.slice(0, 7) === m).length;
+  const xpM = ck.length * 5 + wo.length * 25 + checks * 10 + revs * 50 + won.reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0);
+  const r = { m, md, inc: s.inc, exp: s.exp, net: s.net, rate: s.inc ? Math.round(s.net / s.inc * 100) : null, dExp: pv.exp ? Math.round((s.exp - pv.exp) / pv.exp * 100) : null, topCat, nTx: tx.length, zero,
+    wo: wo.length, pwo, min: wo.reduce((a, w) => a + (+w.duration || 0), 0), km: Math.round(wo.reduce((a, w) => a + (+w.distance || 0), 0) * 10) / 10, fav: Object.entries(types).sort((a, b) => b[1] - a[1])[0]?.[0],
+    nCk: ck.length, sleep: ck.length ? avg(ck.map(x => x[1].sleep)) : null, energy: ck.length ? avg(ck.map(x => x[1].energy)) : null, best,
+    checks, hRate: possible ? Math.round(checks / possible * 100) : null, topH, bestRun, won, xp: xpM };
+  // le titre du mois : le domaine où tu as le plus brillé
+  const sc = [['l’épargnant', r.rate !== null ? r.rate / 30 : 0, '🐷'], ['le sportif', r.wo / Math.max(4, S.sportTarget * 4), '🏃'], ['la régularité', (r.hRate || 0) / 80, '🔥'], ['le dormeur', r.sleep ? (r.sleep / S.sleepTarget) * (r.nCk / md) : 0, '😴']].sort((a, b) => b[1] - a[1])[0];
+  r.title = sc[1] > .3 ? sc : ['les premiers pas', 0, '🌱'];
+  return r;
+}
+const hasMonthData = m => S.tx.some(t => t.date.startsWith(m)) || S.workouts.some(w => w.date.startsWith(m)) || Object.keys(S.checkins).some(d => d.startsWith(m)) || S.habits.some(h => Object.keys(h.log).some(d => d.startsWith(m)));
+const recapMonth = () => new Date().getDate() < 25 && hasMonthData(shiftMonth(curMonth(), -1)) ? shiftMonth(curMonth(), -1) : curMonth(); // le dernier mois complet, ou le mois en cours en fin de mois
+function recapSlides(r) {
+  const ML = monthLabel(r.m, 'long'), M = ML.split(' ')[0], sl = [];
+  const pct = v => (v > 0 ? '+' : '') + v + ' %';
+  sl.push(['#4c1d95,#db2777', `<div class="rc-k rc-a">Ton récap</div><div class="rc-t rc-a" style="font-size:clamp(44px,13vw,60px);line-height:1">${ML.charAt(0).toUpperCase() + ML.slice(1)}</div><p class="rc-p rc-a">${r.m === curMonth() ? `Ton mois jusqu’ici, en ${r.md} jours. ` : ''}Un mois de ta vie en quelques chiffres. Touche à droite pour avancer.</p>`]);
+  if (r.nTx) sl.push(['#064e3b,#059669', `<div class="rc-k rc-a">Argent</div>${r.rate !== null ? `<div class="rc-big rc-a">${r.rate} %</div><div class="rc-t rc-a">de tes revenus mis de côté</div>` : `<div class="rc-big rc-a">${eur(r.exp)}</div><div class="rc-t rc-a">dépensés</div>`}
+    <div class="rc-li rc-a">${r.rate !== null ? `<div><span>Épargné</span><b>${eur(r.net)}</b></div>` : ''}<div><span>Dépenses</span><b>${eur(r.exp)}${r.dExp !== null ? ` · ${pct(r.dExp)}` : ''}</b></div>${r.topCat ? `<div><span>Poste n°1</span><b>${CAT_EM[r.topCat[0]] || ''} ${r.topCat[0]}</b></div>` : ''}<div><span>Jours sans dépense</span><b>${r.zero}</b></div></div>`]);
+  if (r.wo) sl.push(['#7c2d12,#ea580c', `<div class="rc-k rc-a">Sport</div><div class="rc-big rc-a">${r.wo}</div><div class="rc-t rc-a">séance${r.wo > 1 ? 's' : ''}${r.pwo ? ` (${r.wo >= r.pwo ? '+' : ''}${r.wo - r.pwo} vs ${monthLabel(shiftMonth(r.m, -1), 'long').split(' ')[0]})` : ''}</div>
+    <div class="rc-li rc-a"><div><span>Temps d’effort</span><b>${fh(r.min / 60)}</b></div>${r.km ? `<div><span>Distance</span><b>${fmt(r.km)} km</b></div>` : ''}${r.fav ? `<div><span>Ton sport préféré</span><b>${esc(r.fav)}</b></div>` : ''}</div>`]);
+  if (r.nCk) sl.push(['#1e1b4b,#4338ca', `<div class="rc-k rc-a">Sommeil</div><div class="rc-big rc-a">${fh(r.sleep)}</div><div class="rc-t rc-a">de sommeil en moyenne</div>
+    <div class="rc-li rc-a"><div><span>Nuits notées</span><b>${r.nCk}</b></div>${r.best ? `<div><span>Meilleure nuit</span><b>${fh(r.best[1].sleep)} · ${fdate(r.best[0], { weekday: 'short', day: 'numeric' })}</b></div>` : ''}<div><span>Énergie moyenne</span><b>${ENERGY[Math.round(r.energy) - 1] || ''} ${String(Math.round(r.energy * 10) / 10).replace('.', ',')}/5</b></div></div>`]);
+  if (r.checks) sl.push(['#713f12,#ca8a04', `<div class="rc-k rc-a">Habitudes</div><div class="rc-big rc-a">${r.checks}</div><div class="rc-t rc-a">habitudes cochées</div>
+    <div class="rc-li rc-a"><div><span>Réussite</span><b>${r.hRate} %</b></div><div><span>Plus longue série du mois</span><b>${r.bestRun} jours 🔥</b></div>${r.topH ? `<div><span>La plus tenue</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)}</b></div>` : ''}</div>`]);
+  sl.push(['#0c4a6e,#0891b2', `<div class="rc-k rc-a">Progression</div><div class="rc-big rc-a">+${fmt(r.xp)}</div><div class="rc-t rc-a">XP gagnés</div>
+    <div class="rc-li rc-a">${r.won.length ? `<div><span>Défis réussis</span><b>${r.won.map(c => CHALS[c.tpl]?.em).join(' ')} ${r.won.length}</b></div>` : ''}<div><span>Niveau actuel</span><b>${level().l} · ${TITLES[Math.min(level().l - 1, TITLES.length - 1)]}</b></div></div>`]);
+  sl.push(['#4c1d95,#be185d', `<div class="rc-k rc-a">${M.charAt(0).toUpperCase() + M.slice(1)}, c’était le mois de</div><div class="rc-t rc-a" style="font-size:clamp(40px,12vw,56px);line-height:1">${r.title[2]} ${r.title[0]}</div>
+    <div class="rc-card rc-a">${recapFigs(r).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="rc-end rc-a"><button style="background:#fff;color:#111" data-rc="share">Partager mon récap</button><button style="background:rgba(255,255,255,.15);color:#fff" data-rc="close">Fermer</button></div>`]);
+  return sl;
+}
+// Chiffres de la carte partageable : pas de montants en euros, seulement des pourcentages
+const recapFigs = r => [r.rate !== null && ['Épargne', r.rate + ' %'], r.wo && ['Séances de sport', r.wo], r.km && ['Kilomètres', fmt(r.km)], r.sleep && ['Sommeil moyen', fh(r.sleep)], r.checks && ['Habitudes cochées', r.checks], ['XP gagnés', '+' + fmt(r.xp)]].filter(Boolean).slice(0, 6);
+let RC = null;
+function openRecap(m) {
+  m ||= recapMonth(); S.recapSeen ??= {}; S.recapSeen[m] = true; save();
+  const r = monthStats(m), sl = recapSlides(r), o = document.createElement('div'); o.className = 'rc';
+  o.innerHTML = `<div class="rc-st"><div class="rc-bars">${sl.map(() => '<i><b></b></i>').join('')}</div><button class="rc-x" data-rc="close" aria-label="Fermer">×</button>
+    ${sl.map(([g, h], i) => `<div class="rc-sl" style="--rbg:linear-gradient(160deg,${g})" ${i ? 'hidden' : ''}>${i < sl.length - 1 ? '<div class="rc-nav"><button data-rc="prev" aria-label="Précédent"></button><button data-rc="next" aria-label="Suivant"></button></div>' : ''}${h}</div>`).join('')}</div>`;
+  document.body.appendChild(o); RC = { o, i: 0, n: sl.length, r, t: null };
+  const showSl = i => { RC.i = Math.max(0, Math.min(RC.n - 1, i)); o.querySelectorAll('.rc-sl').forEach((e, k) => { e.hidden = k !== RC.i; e.classList.toggle('on', k === RC.i); });
+    o.querySelectorAll('.rc-bars i').forEach((e, k) => { e.className = k < RC.i ? 'done' : k === RC.i ? 'now' : ''; });
+    clearTimeout(RC.t); if (RC.i < RC.n - 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) RC.t = setTimeout(() => showSl(RC.i + 1), 6000); };
+  const close = () => { clearTimeout(RC?.t); o.remove(); RC = null; document.removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'ArrowRight') showSl(RC.i + 1); else if (e.key === 'ArrowLeft') showSl(RC.i - 1); else if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  o.addEventListener('click', e => { const b = e.target.closest('[data-rc]'); if (!b) return; const a = b.dataset.rc;
+    if (a === 'next') showSl(RC.i + 1); else if (a === 'prev') showSl(RC.i - 1); else if (a === 'close') close(); else if (a === 'share') shareRecap(RC.r); });
+  showSl(0);
+}
+async function shareRecap(r) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#4c1d95'); g.addColorStop(1, '#be185d'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const F = (w, s) => `${w} ${s}px Inter, -apple-system, "Segoe UI", sans-serif`;
+  x.fillStyle = '#fff'; x.textBaseline = 'top';
+  x.font = F(800, 44); x.fillText('⚡ Boost', 80, 80);
+  const ML = monthLabel(r.m, 'long'); x.globalAlpha = .8; x.font = F(600, 40); x.fillText(('Mon récap · ' + ML).toUpperCase(), 80, 200); x.globalAlpha = 1;
+  x.font = F(800, 96); const t1 = 'Le mois de', t2 = r.title[2] + ' ' + r.title[0];
+  x.fillText(t1, 80, 270); let fs = 96; while (x.measureText(t2).width > W - 160 && fs > 50) { fs -= 4; x.font = F(800, fs); } x.fillText(t2, 80, 380);
+  const figs = recapFigs(r), cw = (W - 160 - 30) / 2, chh = 200;
+  figs.forEach(([l, v], i) => { const cx = 80 + (i % 2) * (cw + 30), cy = 560 + Math.floor(i / 2) * (chh + 30);
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy, cw, chh, 32) : x.rect(cx, cy, cw, chh); x.fill();
+    x.fillStyle = '#fff'; x.globalAlpha = .8; x.font = F(500, 34); x.fillText(l, cx + 36, cy + 36); x.globalAlpha = 1; x.font = F(800, 72); x.fillText(String(v), cx + 36, cy + 92); });
+  x.globalAlpha = .75; x.font = F(500, 32); x.fillText('Ta vie, en mode jeu · aurelien2811.github.io/boost', 80, H - 100); x.globalAlpha = 1;
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), name = `recap-boost-${r.m}.png`, file = new File([blob], name, { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon récap Boost' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image du récap téléchargée');
 }
 
 /* ---------- Apparence ---------- */
@@ -1624,7 +1734,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.6</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.7</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1704,7 +1814,7 @@ function vBilan() {
   const prevFocus = S.reviews[addDays(BW, -7)]?.focus;
   return `
   <header class="top">
-    <div><p class="eyebrow">Bilan</p><h1>${isCur ? 'Ta semaine' : 'Semaine passée'}</h1><p class="quote" style="font-style:normal">Du ${fdate(r.ws, { weekday: 'long', day: 'numeric', month: 'long' })} au ${fdate(r.we, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+    <div><p class="eyebrow">Bilan</p><h1>${isCur ? 'Ta semaine' : 'Semaine passée'}</h1><button class="btn btn-g" data-act="recap" style="margin-top:12px;padding:9px 14px;font-size:13.5px">🎬 Récap de ${monthLabel(recapMonth(), 'long').split(' ')[0]}</button><p class="quote" style="font-style:normal">Du ${fdate(r.ws, { weekday: 'long', day: 'numeric', month: 'long' })} au ${fdate(r.we, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
     <div class="month-nav"><button class="icon-btn" data-act="week" data-k="-7">${ic('left')}</button><b style="text-transform:none">${isCur ? 'Cette semaine' : 'Sem. du ' + fdate(BW)}</b><button class="icon-btn" data-act="week" data-k="7" ${isCur ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
   </header>
   <div class="card" style="margin-bottom:16px"><div class="score-hero">${ring(r.score, 128, 'url(#rg)', 11)}
@@ -2102,6 +2212,7 @@ document.addEventListener('click', e => {
     case 'week': { const n = addDays(BW, +k); if (n <= weekStart(today())) BW = n; return render(false); }
     case 'ff': FF = k; return render(false);
     case 'ftab': FTAB = k; return render(false);
+    case 'recap': return openRecap();
     case 'sy-now': return syncNow(true);
     case 'sy-back': AC.step = 'email'; AC.err = ''; return render(false);
     case 'sy-out': if (confirm('Te déconnecter ? Tes données restent sur cet appareil, mais ne se synchroniseront plus.')) signOut(); return;
@@ -2145,7 +2256,7 @@ document.addEventListener('click', e => {
     case 'imp-all': { const all = IMP.items.every(x => x.on); IMP.items.forEach(x => x.on = !all); return renderImport(); }
     case 'imp-do': return importDo();
     case 'clear-rules': if (confirm('Oublier toutes les catégories apprises lors des imports ?')) { S.catRules = {}; save(); render(false); toast('🧠 Catégories apprises oubliées'); } return;
-    case 'nudge': if (v === 'patri') { FTAB = 'patri'; return go('finances'); } if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
+    case 'nudge': if (v === 'recap') return openRecap(shiftMonth(curMonth(), -1)); if (v === 'patri') { FTAB = 'patri'; return go('finances'); } if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
     case 'backup': case 'export': return backupNow();
     case 'snap-restore': snapAll().then(all => { const x = (all || []).find(y => y.id === +id); if (x) restoreData(JSON.parse(x.data), `la copie du ${fdt(x.id)}`); }); return;
     case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).")) snapAdd('Avant données d’exemple').then(() => { const lb = S.lastBackup; S = demo(); S.lastBackup = lb; save(); render(); toast('✨ Données d\'exemple chargées'); }); return;
