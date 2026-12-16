@@ -193,6 +193,19 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+.nudge{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border-radius:16px;padding:13px 16px;margin-bottom:10px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.28);transition:.2s var(--ease);animation:in .5s var(--ease)}
+.nudge:hover{transform:translateY(-1px);border-color:rgba(245,158,11,.5)}
+.nudge .em{font-size:22px}.nudge div{flex:1}.nudge b{display:block;font-size:14px}.nudge span{font-size:13px;color:var(--mut)}
+.rem{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.rem:last-of-type{border-bottom:0}
+.rem .txt{flex:1;min-width:0}.rem .txt b{display:block;font-size:14px;font-weight:600}.rem .txt span{font-size:12px;color:var(--mut)}
+.rem input[type=time]{width:auto;padding:8px 10px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.12);transition:.25s var(--ease);cursor:pointer}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s var(--ease)}
+.switch input:checked+i{background:#22c55e}.switch input:checked+i::after{transform:translateX(18px)}
+.steps{font-size:13px;color:var(--mut);margin:12px 0 0 18px;display:flex;flex-direction:column;gap:4px}
 .bilan-cta{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.01));border:1px solid var(--line2);border-radius:var(--r);padding:14px 18px;margin-bottom:16px;transition:.2s var(--ease)}
 .bilan-cta:hover{border-color:rgba(255,255,255,.25);transform:translateY(-1px)}
 .bilan-cta div{flex:1}.bilan-cta b{display:block;font-size:15px}.bilan-cta span{font-size:13px;color:var(--mut)}
@@ -388,7 +401,14 @@ function load() { try { return JSON.parse(store.getItem(KEY)) || demo(); } catch
 let S = load();
 const save = () => store.setItem(KEY, JSON.stringify(S));
 const DEFAULT_BUDGETS = { Logement: 800, Courses: 400, Transport: 90, Restaurants: 150, Loisirs: 150, Santé: 50, Abonnements: 50, Shopping: 120, Autre: 80 };
-function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; }
+const DEFAULT_REMINDERS = [
+  { id: 'matin', on: true, time: '08:00', freq: 'daily', view: 'dashboard', title: '☀️ Boost : lance ta journée', text: "Jette un œil à tes objectifs et à tes habitudes du jour." },
+  { id: 'sport', on: false, time: '18:00', freq: 'daily', view: 'sport', title: "🏃 Boost : c'est l'heure de bouger", text: 'Même 20 minutes comptent. Note ta séance après.' },
+  { id: 'soir', on: true, time: '21:00', freq: 'daily', view: 'habits', title: '🌙 Boost : coche tes habitudes', text: 'Coche ce que tu as fait aujourd’hui et note tes dépenses.' },
+  { id: 'bilan', on: true, time: '19:00', freq: 'weekly', view: 'bilan', title: '📊 Boost : ton bilan de la semaine', text: 'Fais le point et fixe ton intention pour la semaine prochaine (+50 XP).' },
+];
+const REM_LABEL = { matin: 'Matin', sport: 'Sport', soir: 'Soir', bilan: 'Bilan du dimanche' };
+function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); }
 function fresh(name) {
   return { name: name || 'toi', tx: [], goals: [], workouts: [], recurring: [], budgets: { ...DEFAULT_BUDGETS },
     habits: [['Séance de sport', '💪'], ['Lire 20 minutes', '📚'], ['Coucher avant 23h', '🌙']].map(([n, e]) => ({ id: uid(), name: n, em: e, log: {} })) };
@@ -486,6 +506,46 @@ function weekSays(r) {
   if (r.flexBudget > 0) out.push(r.flex <= r.flexBudget ? ['💎', `Dépenses du quotidien sous contrôle : ${eur(r.flex)} pour ${eur(r.flexBudget)} prévus.`] : ['⚠️', `Dépenses du quotidien au-dessus du budget : ${eur(r.flex)} pour ${eur(r.flexBudget)} prévus.`]);
   if (r.topCat) out.push(['🧾', `Ton plus gros poste : <b>${r.topCat[0]}</b> (${eur(r.topCat[1])}).`]);
   return out;
+}
+
+/* ---------- Rappels : export calendrier ---------- */
+function icsEscape(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+function buildICS() {
+  const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://aurelien2811.github.io/boost/';
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Boost//Rappels//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Boost'];
+  S.reminders.filter(r => r.on).forEach(r => {
+    let start = today();
+    if (r.freq === 'weekly') { const dow = new Date(start + 'T12:00').getDay(); start = addDays(start, (7 - dow) % 7); } // prochain dimanche
+    const dt = start.replace(/-/g, '') + 'T' + r.time.replace(':', '') + '00';
+    const url = base + '#' + r.view;
+    lines.push('BEGIN:VEVENT', `UID:boost-${r.id}@boost-app`, `DTSTAMP:${stamp}`, `DTSTART:${dt}`, 'DURATION:PT5M',
+      r.freq === 'weekly' ? 'RRULE:FREQ=WEEKLY;BYDAY=SU' : 'RRULE:FREQ=DAILY',
+      `SUMMARY:${icsEscape(r.title)}`, `DESCRIPTION:${icsEscape(r.text + '\nOuvrir Boost : ' + url)}`, `URL:${url}`, 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(r.title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  // Norme iCalendar : lignes de 75 octets max, repliées avec un espace
+  const enc = new TextEncoder(), fold = l => { let out = '', n = 0; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > 73) { out += '\r\n '; n = 1; } out += ch; n += b; } return out; };
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+function exportCalendar() {
+  if (!S.reminders.some(r => r.on)) return toast('Active au moins un rappel');
+  const ics = buildICS(), iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); return; } // iOS ouvre l'aperçu « Ajouter au calendrier »
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'boost-rappels.ics'; a.click();
+  toast('📅 Fichier calendrier téléchargé : ouvre-le pour ajouter les rappels');
+}
+
+/* ---------- Rappels dans l'appli ---------- */
+function nudges() {
+  const now = new Date(), h = now.getHours(), t = today(), out = [];
+  const left = S.habits.filter(x => !x.log[t]).length;
+  if (h >= 19 && left) out.push(['🌙', `Il te reste ${left} habitude${left > 1 ? 's' : ''} à cocher`, 'Avant de dormir, coche ce que tu as fait aujourd’hui.', 'habits']);
+  if (h >= 20 && !S.tx.some(x => x.date === t && !x.rec)) out.push(['🧾', 'Des dépenses aujourd’hui ?', 'Note-les maintenant tant que tu t’en souviens.', 'finances']);
+  if (now.getDay() === 0 && h >= 16 && !S.reviews[weekStart(t)]) out.push(['📊', 'C’est dimanche : fais ton bilan', 'Victoire + intention pour la semaine prochaine (+50 XP).', 'bilan']);
+  if (now.getDay() === 1 && !S.reviews[addDays(weekStart(t), -7)] && weekReport(addDays(weekStart(t), -7)).elapsed) out.push(['📊', 'Tu n’as pas fait le bilan de la semaine dernière', 'Il n’est pas trop tard : 2 minutes suffisent.', 'bilan-prev']);
+  return out.slice(0, 2);
 }
 
 /* ---------- Le jeu : série, XP, niveaux, records ---------- */
@@ -600,12 +660,13 @@ function insights() {
 
 /* ---------- Navigation ---------- */
 let BW = weekStart(today());
-let view = 'dashboard', FM = curMonth(), FF = 'all', GA = 'all';
+const VIEWS_KEYS = () => ['dashboard', 'bilan', 'finances', 'sport', 'goals', 'habits', 'settings'];
+let view = VIEWS_KEYS().includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard', FM = curMonth(), FF = 'all', GA = 'all';
 const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['finances', 'Finances', 'wallet'], ['sport', 'Sport', 'pulse'], ['goals', 'Objectifs', 'target'], ['habits', 'Habitudes', 'check'], ['settings', 'Réglages', 'gear']];
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.4</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.5</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -613,7 +674,7 @@ function render(anim = true) {
   const html = { dashboard: vDashboard, bilan: vBilan, finances: vFinances, sport: vSport, goals: vGoals, habits: vHabits, settings: vSettings }[view]();
   $('#main').innerHTML = `<div class="${anim ? 'view' : ''}">${html}</div>`;
 }
-function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; render(); scrollTo({ top: 0, behavior: 'smooth' }); }
+function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; try { history.replaceState(null, '', v === 'dashboard' ? location.pathname : '#' + v); } catch {} render(); scrollTo({ top: 0, behavior: 'smooth' }); }
 
 /* ---------- Vue : Accueil ---------- */
 function vDashboard() {
@@ -637,6 +698,7 @@ function vDashboard() {
     ${kpi('Épargné ce mois', eur(s.net), `<span class="delta ${rateS >= 20 ? 'up' : rateS >= 0 ? 'flat' : 'down'}">${rateS}% des revenus</span>`, 'var(--ok)')}
     ${kpi('Objectifs', gAvg + '%', `<span class="delta flat">${S.goals.filter(g => pct(g) === 100).length}/${S.goals.length} atteints</span>`, 'var(--acc)')}
   </section>
+  ${nudges().map(([em, t, d, v]) => `<button class="nudge" data-act="nudge" data-v="${v}"><span class="em">${em}</span><div><b>${t}</b><span>${d}</span></div><span class="link">→</span></button>`).join('')}
   ${(() => { const r = weekReport(weekStart(today())), [g, e] = grade(r.score); return `<button class="bilan-cta" data-act="go" data-v="bilan">${ring(r.score, 50, 'url(#rg)', 6)}<div><b>Bilan de la semaine</b><span>${e} ${g} · ${r.elapsed}/7 jours écoulés</span></div><span class="link">Voir →</span></button>`; })()}
   <section class="coach">${insights().map(([e, t, d]) => `<div class="tip"><div class="em">${e}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</section>
   <section class="grid g-2-1">
@@ -839,6 +901,15 @@ function vSettings() {
       <button class="btn btn-p" type="submit">Enregistrer</button>
     </form>
     <div class="card">
+      <div class="card-h"><h3>🔔 Rappels quotidiens</h3></div>
+      ${S.reminders.map(r => `<div class="rem"><label class="switch"><input type="checkbox" data-rem="${r.id}" data-f="on" ${r.on ? 'checked' : ''}><i></i></label>
+        <div class="txt"><b>${REM_LABEL[r.id] || r.id}${r.freq === 'weekly' ? ' · dimanche' : ' · tous les jours'}</b><span>${esc(r.title.replace('Boost : ', ''))}</span></div>
+        <input class="inp num" type="time" value="${r.time}" data-rem="${r.id}" data-f="time"></div>`).join('')}
+      <button class="btn btn-p" data-act="cal-export" style="margin-top:14px;width:100%;justify-content:center">📅 Ajouter à mon Calendrier iPhone</button>
+      <ol class="steps"><li>Touche le bouton, puis <b>« Ajouter tout »</b>.</li><li>Choisis un calendrier (idéalement un calendrier « Boost » créé pour ça).</li><li>Tu recevras une alerte à chaque rappel. La toucher ouvre le bon écran de Boost.</li></ol>
+      <p class="dim" style="font-size:12px;margin-top:10px">Si tu changes les heures, supprime d'abord les anciens rappels de ton calendrier, puis ajoute à nouveau.</p>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>Tes données</h3></div>
       <p class="mut" style="font-size:14px;margin-bottom:16px">Tout est enregistré dans ce navigateur, sur cet appareil. Fais une sauvegarde de temps en temps.</p>
       <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
@@ -975,6 +1046,8 @@ document.addEventListener('click', e => {
     case 'add-habit': return habitModal();
     case 'del-habit': if (confirm('Supprimer cette habitude et son historique ?')) { S.habits = S.habits.filter(h => h.id !== id); save(); render(false); } return;
     case 'hab-toggle': { const h = S.habits.find(x => x.id === id); if (h.log[d]) delete h.log[d]; else { h.log[d] = true; toast('+10 XP · ' + h.name); if (d === today() && S.habits.every(x => x.log[d])) toast('🔥 Journée parfaite ! Toutes tes habitudes sont faites.'); } save(); render(false); return; }
+    case 'cal-export': return exportCalendar();
+    case 'nudge': if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
     case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `boost-sauvegarde-${today()}.json`; a.click(); return toast('⬇️ Sauvegarde téléchargée'); }
     case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?")) { S = demo(); save(); render(); toast('✨ Données d\'exemple chargées'); } return;
     case 'wipe': if (confirm('Tout effacer ? Cette action est définitive (pense à exporter avant).')) { S = { name: S.name, tx: [], goals: [], habits: [], workouts: [], recurring: [], budgets: S.budgets }; save(); render(); toast('Espace remis à zéro'); } return;
@@ -992,6 +1065,13 @@ document.addEventListener('submit', e => {
   S.reviews[BW] = { win: f.win.trim(), focus: f.focus.trim(), savedAt: today() };
   save(); render(false); toast(first ? '📝 Bilan enregistré · +50 XP' : '📝 Bilan mis à jour');
 });
+document.addEventListener('change', e => {
+  const k = e.target.dataset.rem; if (!k) return;
+  const r = S.reminders.find(x => x.id === k); if (!r) return;
+  if (e.target.dataset.f === 'on') r.on = e.target.checked; else if (e.target.value) r.time = e.target.value;
+  save(); toast(e.target.dataset.f === 'on' ? (r.on ? '🔔 Rappel activé' : '🔕 Rappel désactivé') : `⏰ Rappel réglé à ${r.time}`);
+});
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS_KEYS().includes(h) && h !== view) { view = h; render(); } });
 document.addEventListener('change', e => {
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
   e.target.files[0].text().then(t => { try { const d = JSON.parse(t); if (!Array.isArray(d.tx) || !Array.isArray(d.goals) || !Array.isArray(d.habits)) throw 0; S = { budgets: {}, name: 'toi', ...d }; migrate(); save(); render(); toast('⬆️ Sauvegarde importée'); } catch { toast('❌ Fichier invalide'); } });
