@@ -206,6 +206,30 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Badges & défis ----- */
+.chals{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.chal{background:var(--sub);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.chal-top{display:flex;align-items:center;gap:10px}.chal-top .em{font-size:26px}.chal-top div{flex:1;min-width:0}
+.chal-top b{display:block;font-size:14.5px}.chal-top span{font-size:12px;color:var(--mut)}
+.chal .bar i{background:var(--grad)}.chal .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.chal.won{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)}.chal.lost{opacity:.6}
+.chal .xp{font-size:11px;font-weight:700;color:var(--warn);background:rgba(245,158,11,.12);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.pick{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.pick button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line2);transition:.15s var(--ease)}
+.pick button:hover{border-color:var(--acc)}.pick button:disabled{opacity:.4;pointer-events:none}
+.pick .em{font-size:26px}.pick div{flex:1}.pick b{display:block;font-size:14px}.pick span{font-size:12.5px;color:var(--mut)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}@media (max-width:480px){.badges{grid-template-columns:repeat(3,1fr);gap:7px}.badge{padding:12px 4px 10px}.badge .em{font-size:28px}.badge b{font-size:11.5px}.badge span{font-size:10px}}
+.badge{text-align:center;padding:14px 8px 12px;border-radius:16px;background:var(--sub);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+.badge .em{font-size:32px;line-height:1.1}.badge b{font-size:12.5px;line-height:1.25}.badge span{font-size:11px;color:var(--mut);line-height:1.3}
+.badge.lock .em{filter:grayscale(1);opacity:.3}.badge.lock b{color:var(--mut)}
+.badge .bar{width:80%;height:4px;margin-top:2px}
+.badge.got{border-color:rgba(245,158,11,.35);background:linear-gradient(180deg,rgba(245,158,11,.09),transparent 70%),var(--sub)}
+.cele{text-align:center;max-width:340px}.cele .big{font-size:76px;line-height:1;margin:6px 0 10px;animation:boing .7s var(--ease)}
+.cele h2{margin-bottom:6px}.cele p{color:var(--mut);font-size:14px;margin-bottom:18px}
+@keyframes boing{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}100%{transform:none}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 /* ----- Saisie express ----- */
 .xmodal{max-width:470px}.xmodal.still{animation:none}#x-ov.still{animation:none}
 .amt-in{width:2ch;max-width:85%;background:transparent;border:0;outline:none;text-align:center;font-size:44px;font-weight:700;letter-spacing:-.03em;padding:4px 0;color:var(--txt)}
@@ -495,6 +519,7 @@ function demo() {
       { id: uid(), area: 'finance', title: 'Investir en ETF', current: 1500, target: 5000, unit: '€', step: 100, deadline: addDays(t0, 365) },
     ].map(g => ({ ...g, hist: [[addDays(t0, -42), Math.round(g.current * .6 * 10) / 10], [addDays(t0, -20), Math.round(g.current * .82 * 10) / 10], [t0, g.current]] })),
     habits, workouts, recurring,
+    challenges: [{ id: uid(), tpl: 'sport10', start: addDays(t0, -12), end: addDays(t0, 17), status: 'active' }, { id: uid(), tpl: 'checkin7', start: addDays(t0, -30), end: addDays(t0, -24), status: 'won', at: addDays(t0, -24) }],
     checkins: (() => { const c = {}; for (let d = 1; d < 40; d++) { if (rnd() < .15) continue; const sl = Math.round((5.5 + rnd() * 3) * 2) / 2; const bedM = 22 * 60 + Math.round(rnd() * 120), wakeM = (bedM + sl * 60) % 1440;
       const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
       c[addDays(t0, -d)] = { bed: hm(bedM), wake: hm(wakeM), sleep: sl, energy: clamp(Math.round(sl - 4 + rnd() * 1.6), 1, 5), mood: clamp(Math.round(sl - 3.6 + rnd() * 1.8), 1, 5) }; } return c; })(),
@@ -521,7 +546,7 @@ const DEFAULT_REMINDERS = [
   { id: 'bilan', on: true, time: '19:00', freq: 'weekly', view: 'bilan', title: '📊 Boost : ton bilan de la semaine', text: 'Fais le point et fixe ton intention pour la semaine prochaine (+50 XP).' },
 ];
 const REM_LABEL = { matin: 'Matin', sport: 'Sport', soir: 'Soir', bilan: 'Bilan du dimanche' };
-function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; }
+function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; }
 function fresh(name) {
   return { name: name || 'toi', tx: [], goals: [], workouts: [], recurring: [], budgets: { ...DEFAULT_BUDGETS },
     habits: [['Séance de sport', '💪'], ['Lire 20 minutes', '📚'], ['Coucher avant 23h', '🌙']].map(([n, e]) => ({ id: uid(), name: n, em: e, log: {} })) };
@@ -771,7 +796,7 @@ const SAVINGS_RE = /livret|epargne|assurance vie|placement|\bpea\b|virement inte
 
 /* ---------- Le jeu : série, XP, niveaux, records ---------- */
 function lifeStreak() { const any = d => S.habits.some(h => h.log[d]); let d = today(); if (!any(d)) d = addDays(d, -1); let n = 0; while (any(d)) { n++; d = addDays(d, -1); } return n; }
-function xp() { let x = Object.keys(S.checkins || {}).length * 5 + S.workouts.length * 25 + Object.keys(S.reviews || {}).length * 50; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
+function xp() { let x = (S.challenges || []).filter(c => c.status === 'won').reduce((a, c) => a + (CHALS[c.tpl]?.xp || 100), 0) + Object.keys(S.checkins || {}).length * 5 + S.workouts.length * 25 + Object.keys(S.reviews || {}).length * 50; S.habits.forEach(h => x += Object.keys(h.log).length * 10); S.goals.forEach(g => x += pct(g) * 3 + (pct(g) === 100 ? 200 : 0)); return x; }
 function level() { const x = xp(); let l = 1; while (100 * l * l <= x) l++; const lo = 100 * (l - 1) * (l - 1), hi = 100 * l * l; return { l, x, p: Math.round((x - lo) / (hi - lo) * 100), rest: hi - x }; }
 const TITLES = ['Débutant', 'Apprenti', 'Régulier', 'Motivé', 'Discipliné', 'Machine', 'Inarrêtable', 'Légende'];
 function records() {
@@ -927,6 +952,126 @@ function checkinModal() {
       toast(first ? `😴 +5 XP · Nuit de ${fh(sleepHours(f.bed, f.wake))} notée` : '✏️ Check-in modifié'); });
 }
 
+/* ---------- Défis ---------- */
+const span = (a, b) => { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out; };
+const flexOut = d => S.tx.filter(t => t.date === d && t.type === 'out' && !t.rec && FLEX_CATS(t.cat)).reduce((a, t) => a + t.amount, 0);
+const weekCap = () => Math.max(20, Math.round(Object.entries(S.budgets).filter(([c]) => FLEX_CATS(c)).reduce((a, [, v]) => a + (+v || 0), 0) / 30.4 * 7 * .85 / 5) * 5);
+// kind : 'reach' = réussi dès que l'objectif est atteint ; 'keep' = tenir jusqu'au bout sans craquer
+const CHALS = {
+  noresto7: { em: '🍳', title: '7 jours sans resto', desc: 'Aucune dépense « Restaurants » pendant 7 jours.', days: 7, xp: 150, kind: 'keep',
+    ev: (a, b) => { const bad = S.tx.some(t => t.type === 'out' && t.cat === 'Restaurants' && t.date >= a && t.date <= b); return { prog: span(a, b).filter(d => d <= today()).length, max: 7, failed: bad, unit: 'jours' }; } },
+  budgetweek: { em: '💎', title: 'Semaine économe', desc: () => `Dépenses du quotidien sous ${eur(weekCap())} en 7 jours.`, days: 7, xp: 150, kind: 'keep',
+    ev: (a, b, c) => { const cap = c.cap ??= weekCap(), sp = span(a, b).reduce((x, d) => x + flexOut(d), 0); return { prog: Math.round(sp), max: cap, failed: sp > cap, unit: '€', money: true }; } },
+  nospend3: { em: '🛡️', title: '3 jours à zéro dépense', desc: 'Trois journées sans aucune dépense du quotidien cette semaine.', days: 7, xp: 120, kind: 'reach',
+    ev: (a, b) => ({ prog: span(a, b).filter(d => d < today() && !flexOut(d)).length, max: 3, unit: 'jours' }) },
+  sport10: { em: '🏃', title: '10 séances en 30 jours', desc: 'Dix séances de sport en un mois.', days: 30, xp: 200, kind: 'reach',
+    ev: (a, b) => ({ prog: S.workouts.filter(w => w.date >= a && w.date <= b).length, max: 10, unit: 'séances' }) },
+  sport3: { em: '💪', title: '3 séances cette semaine', desc: 'Trois séances de sport en 7 jours.', days: 7, xp: 100, kind: 'reach',
+    ev: (a, b) => ({ prog: S.workouts.filter(w => w.date >= a && w.date <= b).length, max: 3, unit: 'séances' }) },
+  km30: { em: '🛣️', title: '30 km en 2 semaines', desc: 'Course, marche ou vélo : cumule 30 km en 14 jours.', days: 14, xp: 150, kind: 'reach',
+    ev: (a, b) => ({ prog: Math.round(S.workouts.filter(w => w.date >= a && w.date <= b).reduce((x, w) => x + (+w.distance || 0), 0) * 10) / 10, max: 30, unit: 'km' }) },
+  habits5: { em: '✅', title: 'Semaine parfaite', desc: 'Toutes tes habitudes cochées 5 jours sur 7.', days: 7, xp: 150, kind: 'reach',
+    ev: (a, b) => ({ prog: span(a, b).filter(d => S.habits.length && S.habits.every(h => h.log[d])).length, max: 5, unit: 'jours' }) },
+  sleep5: { em: '😴', title: 'Bien dormir', desc: () => `${fh(S.sleepTarget)} de sommeil ou plus, 5 nuits sur 7.`, days: 7, xp: 120, kind: 'reach',
+    ev: (a, b) => ({ prog: span(a, b).filter(d => S.checkins[d]?.sleep >= S.sleepTarget).length, max: 5, unit: 'nuits' }) },
+  checkin7: { em: '☀️', title: '7 check-ins d’affilée', desc: 'Fais ton check-in du matin 7 jours de suite.', days: 7, xp: 100, kind: 'reach',
+    ev: (a, b) => { const ds = span(a, b); return { prog: ds.filter(d => S.checkins[d]).length, max: 7, failed: ds.some(d => d < today() && !S.checkins[d]), unit: 'jours' }; } },
+};
+const chalDesc = t => typeof t.desc === 'function' ? t.desc() : t.desc;
+function chalState(c) { const t = CHALS[c.tpl]; return t ? t.ev(c.start, c.end, c) : { prog: 0, max: 1 }; }
+// Met à jour les défis en cours, renvoie ceux qui viennent d'être réussis
+function updateChallenges() {
+  const won = [];
+  S.challenges.filter(c => c.status === 'active' && CHALS[c.tpl]).forEach(c => {
+    const t = CHALS[c.tpl], r = chalState(c);
+    if (r.failed) { c.status = 'lost'; c.at = today(); }
+    else if (t.kind === 'reach' && r.prog >= r.max) { c.status = 'won'; c.at = today(); won.push(c); }
+    else if (today() > c.end) { if (t.kind === 'keep') { c.status = 'won'; c.at = today(); won.push(c); } else { c.status = 'lost'; c.at = today(); } }
+  });
+  return won;
+}
+function chalCard(c) {
+  const t = CHALS[c.tpl], r = chalState(c), left = daysBetween(today(), c.end), p = t.kind === 'keep' && !r.money ? Math.round(r.prog / r.max * 100) : clamp(Math.round(r.prog / r.max * 100), 0, 100);
+  const st = c.status === 'won' ? '🏆 Réussi !' : c.status === 'lost' ? 'Raté, retente ta chance' : left <= 0 ? 'Dernier jour !' : `encore ${left} jour${left > 1 ? 's' : ''}`;
+  return `<div class="chal ${c.status}"><div class="chal-top"><span class="em">${t.em}</span><div><b>${t.title}</b><span>${chalDesc(t)}</span></div><span class="xp">+${t.xp} XP</span></div>
+    <div class="bar"><i style="width:${p}%;${r.money && r.prog > r.max * .85 ? 'background:var(--warn)' : ''}"></i></div>
+    <div class="meta num"><span>${r.money ? `${eur(r.prog)} / ${eur(r.max)}` : `${fmt(r.prog)} / ${fmt(r.max)} ${r.unit}`}</span><span>${st}${c.status === 'active' ? ` · <button class="link" data-act="chal-drop" data-id="${c.id}" style="font-size:12px">abandonner</button>` : ''}</span></div></div>`;
+}
+function chalPicker() {
+  const active = S.challenges.filter(c => c.status === 'active').map(c => c.tpl), full = active.length >= 3;
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal"><h2>⚔️ Choisis un défi</h2>${full ? '<p class="mut" style="font-size:13px;margin:-8px 0 12px">Tu as déjà 3 défis en cours : termine-en un d’abord.</p>' : ''}
+    <div class="pick">${Object.entries(CHALS).map(([k, t]) => `<button data-pick="${k}" ${full || active.includes(k) ? 'disabled' : ''}><span class="em">${t.em}</span><div><b>${t.title}</b><span>${chalDesc(t)} · ${t.days} jours</span></div><span class="xp" style="font-size:11px;font-weight:700;color:var(--warn)">+${t.xp} XP</span></button>`).join('')}</div>
+    <div class="acts"><button class="btn btn-g" data-x>Fermer</button></div></div>`;
+  document.body.appendChild(o);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) return o.remove();
+    const b = e.target.closest('[data-pick]'); if (!b) return; const t = CHALS[b.dataset.pick];
+    S.challenges.push({ id: uid(), tpl: b.dataset.pick, start: today(), end: addDays(today(), t.days - 1), status: 'active' }); o.remove(); save(); render(false); toast(`⚔️ Défi lancé : ${t.title}. Bonne chance !`); });
+}
+
+/* ---------- Badges ---------- */
+const doneMonths = () => [...new Set(S.tx.map(t => t.date.slice(0, 7)))].filter(m => m < curMonth()).map(m => ({ m, ...sums(monthTx(m)) }));
+const BADGES = [
+  ['first', '🌱', 'Premier pas', 'Coche ta première habitude', () => [Math.min(1, S.habits.reduce((a, h) => a + Object.keys(h.log).length, 0)), 1]],
+  ['streak7', '🔥', 'Une semaine', 'Série de 7 jours sur une habitude', () => [Math.max(0, ...S.habits.map(bestStreak)), 7]],
+  ['streak30', '☄️', 'Un mois de feu', 'Série de 30 jours', () => [Math.max(0, ...S.habits.map(bestStreak)), 30]],
+  ['streak100', '💎', 'Centurion', 'Série de 100 jours', () => [Math.max(0, ...S.habits.map(bestStreak)), 100]],
+  ['sport1', '👟', 'Premier effort', 'Note ta première séance', () => [S.workouts.length, 1]],
+  ['sport25', '🏃', 'Sportif régulier', '25 séances de sport', () => [S.workouts.length, 25]],
+  ['sport100', '🦾', 'Machine', '100 séances de sport', () => [S.workouts.length, 100]],
+  ['km100', '🛣️', 'Cent bornes', '100 km cumulés', () => [Math.round(S.workouts.reduce((a, w) => a + (+w.distance || 0), 0)), 100]],
+  ['tx', '🧾', 'Œil sur l’argent', '50 transactions suivies', () => [S.tx.length, 50]],
+  ['import', '📥', 'Automatisé', 'Importe un relevé bancaire', () => [S.tx.some(t => t.imp) ? 1 : 0, 1]],
+  ['saver', '🐷', 'Épargnant', 'Un mois avec 20 % d’épargne', () => [doneMonths().some(x => x.inc && x.net / x.inc >= .2) ? 1 : 0, 1]],
+  ['budget', '🎯', 'Dans les clous', 'Un mois sous ton budget total', () => { const b = Object.values(S.budgets).reduce((a, v) => a + (+v || 0), 0); return [b && doneMonths().some(x => x.exp && x.exp <= b) ? 1 : 0, 1]; }],
+  ['sleep7', '😴', 'Dormeur assidu', '7 check-ins sommeil', () => [Object.keys(S.checkins).length, 7]],
+  ['sleep30', '🌙', 'Maître du sommeil', '30 check-ins sommeil', () => [Object.keys(S.checkins).length, 30]],
+  ['review1', '📊', 'Introspection', 'Fais ton premier bilan', () => [Object.keys(S.reviews).length, 1]],
+  ['review8', '🧭', 'Capitaine', '8 bilans de la semaine', () => [Object.keys(S.reviews).length, 8]],
+  ['goal1', '🏆', 'Objectif atteint', 'Atteins un objectif', () => [S.goals.filter(g => pct(g) === 100).length, 1]],
+  ['goal5', '👑', 'Bâtisseur', 'Atteins 5 objectifs', () => [S.goals.filter(g => pct(g) === 100).length, 5]],
+  ['chal1', '⚔️', 'Défi relevé', 'Réussis ton premier défi', () => [S.challenges.filter(c => c.status === 'won').length, 1]],
+  ['chal5', '🎖️', 'Compétiteur', 'Réussis 5 défis', () => [S.challenges.filter(c => c.status === 'won').length, 5]],
+  ['backup', '☁️', 'Prévoyant', 'Fais une sauvegarde iCloud', () => [S.lastBackup ? 1 : 0, 1]],
+  ['lvl5', '⭐', 'Niveau 5', 'Atteins le niveau 5', () => [level().l, 5]],
+  ['lvl10', '🌟', 'Niveau 10', 'Atteins le niveau 10', () => [level().l, 10]],
+];
+const badgeState = () => BADGES.map(([id, em, name, desc, f]) => { const [v, max] = f(); return { id, em, name, desc, v: Math.min(v, max), max, got: v >= max }; });
+let CELE_Q = [], CELE_ON = false;
+function checkAchievements() {
+  const won = updateChallenges(), bs = badgeState().filter(b => b.got).map(b => b.id);
+  if (!S.badgesSeen) { S.badgesSeen = bs; save(); return; } // première fois : pas de pluie de badges
+  const fresh = bs.filter(id => !S.badgesSeen.includes(id));
+  if (!won.length && !fresh.length) return;
+  S.badgesSeen.push(...fresh); save();
+  won.forEach(c => { const t = CHALS[c.tpl]; CELE_Q.push([t.em, 'Défi réussi !', `${t.title} · +${t.xp} XP`]); });
+  fresh.forEach(id => { const b = BADGES.find(x => x[0] === id); CELE_Q.push([b[1], 'Nouveau badge !', `${b[2]} : ${b[3].charAt(0).toLowerCase() + b[3].slice(1)}`]); });
+  setTimeout(nextCele, 400);
+}
+function nextCele() {
+  if (CELE_ON || !CELE_Q.length || document.querySelector('.overlay')) return;
+  CELE_ON = true; const [em, t, d] = CELE_Q.shift();
+  const cf = document.createElement('div'); cf.className = 'confetti';
+  const cols = ['#f59e0b', '#22c55e', '#60a5fa', '#f472b6', '#a78bfa', '#fde047'];
+  cf.innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .4}s"></i>`).join('');
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal cele"><div class="big">${em}</div><h2>${t}</h2><p>${d}</p><button class="btn btn-p" style="width:100%;justify-content:center">${CELE_Q.length ? 'Suivant' : 'Génial !'}</button></div>`;
+  document.body.append(o, cf); setTimeout(() => cf.remove(), 3500);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('button')) { o.remove(); CELE_ON = false; setTimeout(nextCele, 250); } });
+}
+function badgesSection() {
+  const bs = badgeState(), got = bs.filter(b => b.got).length;
+  return `<div class="card" style="margin-top:16px"><div class="card-h"><h3>🏅 Badges</h3><span class="mut num" style="font-size:13px">${got} / ${bs.length} débloqués</span></div>
+    <div class="badges">${[...bs.filter(b => b.got), ...bs.filter(b => !b.got).sort((a, b) => b.v / b.max - a.v / a.max)].map(b => `<div class="badge ${b.got ? 'got' : 'lock'}" title="${esc(b.desc)}"><span class="em">${b.em}</span><b>${b.name}</b><span>${b.got ? b.desc : `${fmt(b.v)} / ${fmt(b.max)}`}</span>${b.got ? '' : `<div class="bar"><i style="width:${Math.round(b.v / b.max * 100)}%"></i></div>`}</div>`).join('')}</div></div>`;
+}
+function challengesSection(compact) {
+  const act = S.challenges.filter(c => c.status === 'active'), recent = S.challenges.filter(c => c.status !== 'active').sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, compact ? 0 : 3);
+  const won = S.challenges.filter(c => c.status === 'won').length;
+  if (compact && !act.length) return `<button class="bilan-cta" data-act="chal-new"><span style="font-size:30px">⚔️</span><div><b>Lance-toi un défi</b><span>7 jours sans resto, 3 séances cette semaine… +100 à +200 XP</span></div><span class="link">Choisir →</span></button>`;
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>⚔️ Défis${won ? ` <span class="mut" style="font-size:12px;font-weight:500">· ${won} réussi${won > 1 ? 's' : ''}</span>` : ''}</h3>${act.length < 3 ? '<button class="link" data-act="chal-new">+ Nouveau défi</button>' : ''}</div>
+    ${act.length || recent.length ? `<div class="chals">${[...act, ...recent].map(chalCard).join('')}</div>` : `<div class="empty"><div class="big">⚔️</div>Aucun défi en cours. <button class="link" data-act="chal-new">Choisis-en un →</button></div>`}</div>`;
+}
+
 /* ---------- Apparence ---------- */
 const ACCENTS = {
   mono: { label: 'Graphite', dark: ['#f4f4f5', '#8a8a93', '255,255,255', '#0a0a0b'], light: ['#27272a', '#71717a', '15,17,25', '#ffffff'] },
@@ -947,10 +1092,10 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#050506' : '#eef0f4');
 }
 mqDark.addEventListener?.('change', () => { if ((S.theme || 'dark') === 'auto') applyTheme(); });
-const DASH_BLOCKS = { kpis: 'Chiffres clés du mois', alerts: 'Check-in et rappels', bilan: 'Bilan de la semaine', coach: 'Conseils du coach', money: 'Revenus et répartition', goalsHabits: 'Objectifs et habitudes', trends: 'Tendances et records' };
+const DASH_BLOCKS = { kpis: 'Chiffres clés du mois', alerts: 'Check-in et rappels', bilan: 'Bilan de la semaine', challenges: 'Défis en cours', coach: 'Conseils du coach', money: 'Revenus et répartition', goalsHabits: 'Objectifs et habitudes', trends: 'Tendances et records' };
 function dashOrder() {
   const cur = (S.dash || []).filter(b => DASH_BLOCKS[b.id]);
-  Object.keys(DASH_BLOCKS).forEach(id => { if (!cur.some(b => b.id === id)) cur.push({ id, on: true }); });
+  Object.keys(DASH_BLOCKS).forEach((id, i) => { if (!cur.some(b => b.id === id)) cur.splice(Math.min(i, cur.length), 0, { id, on: true }); });
   return S.dash = cur;
 }
 
@@ -1194,11 +1339,12 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v1.1</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v1.2</div>`;
 }
 function render(anim = true) {
   migrate();
   applyTheme();
+  if (!FIRST_PENDING) checkAchievements();
   renderNav();
   const html = { dashboard: vDashboard, bilan: vBilan, finances: vFinances, sport: vSport, goals: vGoals, habits: vHabits, settings: vSettings }[view]();
   $('#main').innerHTML = `<div class="${anim ? 'view' : ''}">${html}</div>`;
@@ -1224,6 +1370,7 @@ function vDashboard() {
   </section>`,
     alerts: () => `${!S.checkins[today()] && new Date().getHours() >= 4 ? `<button class="checkin" data-act="checkin"><span class="em">☀️</span><div><b>Check-in du matin</b><span>Comment as-tu dormi ? 5 secondes, +5 XP</span></div><span class="link">→</span></button>` : ''}
   ${nudges().map(([em, t, d, v]) => `<button class="nudge" data-act="nudge" data-v="${v}"><span class="em">${em}</span><div><b>${t}</b><span>${d}</span></div><span class="link">→</span></button>`).join('')}`,
+    challenges: () => challengesSection(true),
     bilan: () => `${(() => { const r = weekReport(weekStart(today())), [g, e] = grade(r.score); return `<button class="bilan-cta" data-act="go" data-v="bilan">${ring(r.score, 50, 'url(#rg)', 6)}<div><b>Bilan de la semaine</b><span>${e} ${g} · ${r.elapsed}/7 jours écoulés</span></div><span class="link">Voir →</span></button>`; })()}`,
     coach: () => `<section class="coach">${insights().map(([e, t, d]) => `<div class="tip"><div class="em">${e}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</section>`,
     money: () => `<section class="grid g-2-1">
@@ -1394,6 +1541,7 @@ function vGoals() {
     <div><p class="eyebrow">Objectifs</p><h1>Ce que tu construis</h1></div>
     <button class="btn btn-p" data-act="add-goal">${ic('plus')} Nouvel objectif</button>
   </header>
+  ${challengesSection(false)}
   <section class="grid g-3">${Object.entries(AREAS).map(([k, a]) => { const gs = S.goals.filter(g => g.area === k); const av = gs.length ? Math.round(gs.reduce((x, g) => x + pct(g), 0) / gs.length) : 0; return `<div class="card area">${ring(av, 56, a.color, 6)}<div><b>${a.em} ${a.label}</b><span>${gs.length} objectif${gs.length > 1 ? 's' : ''} · ${gs.filter(g => pct(g) === 100).length} atteint${gs.filter(g => pct(g) === 100).length > 1 ? 's' : ''}</span></div></div>`; }).join('')}</section>
   <div class="chips" style="margin:4px 0 16px">${[['all', 'Tous'], ...Object.entries(AREAS).map(([k, a]) => [k, a.em + ' ' + a.label])].map(([k, l]) => `<button class="chip ${GA === k ? 'on' : ''}" data-act="ga" data-k="${k}">${l}</button>`).join('')}</div>
   ${list.length ? `<div class="goals">${list.map(g => { const p = pct(g); return `
@@ -1405,7 +1553,7 @@ function vGoals() {
       ${pace(g) ? `<div class="pace">${pace(g)}</div>` : ''}
       ${(e => e ? `<div class="eta ${e.cls}">${e.html}</div>` : '')(eta(g))}
       <div class="step"><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="-1">− ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="1">+ ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-set" data-id="${g.id}">Valeur…</button></div>
-    </div>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🎯</div>Aucun objectif ici. Fixe-toi un cap !</div>`}`;
+    </div>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🎯</div>Aucun objectif ici. Fixe-toi un cap !</div>`}${badgesSection()}`;
 }
 
 /* ---------- Vue : Habitudes ---------- */
@@ -1662,6 +1810,8 @@ document.addEventListener('click', e => {
     case 'edit-tx': return txModal(S.tx.find(t => t.id === id));
     case 'del-rec': if (confirm('Arrêter ce paiement récurrent ? Les transactions déjà ajoutées restent.')) { S.recurring = S.recurring.filter(r => r.id !== id); save(); render(false); toast('🔁 Paiement récurrent arrêté'); } return;
     case 'add-workout': return workoutModal();
+    case 'chal-new': return chalPicker();
+    case 'chal-drop': { const c = S.challenges.find(x => x.id === id); if (c && confirm(`Abandonner le défi « ${CHALS[c.tpl].title} » ?`)) { S.challenges = S.challenges.filter(x => x !== c); save(); render(false); } return; }
     case 'theme': S.theme = k; save(); return render(false);
     case 'accent': S.accent = k; save(); return render(false);
     case 'dash-move': { const d = dashOrder(), i = d.findIndex(b => b.id === id), j = i + (+k); if (j < 0 || j >= d.length) return; [d[i], d[j]] = [d[j], d[i]]; save(); return render(false); }
