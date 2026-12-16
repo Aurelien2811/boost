@@ -619,6 +619,7 @@ function demo() {
 }
 // ?demo : démo jouable (page de présentation). Données d'exemple en mémoire, rien n'est lu ni écrit sur l'appareil.
 const DEMO = /[?&]demo\b/.test(location.search);
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();   // appli de l'App Store (Capacitor)
 const store = (() => { try { if (DEMO) throw 0; const t = '__t'; localStorage.setItem(t, t); localStorage.removeItem(t); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v }; } })();
 const FIRST = !DEMO && !store.getItem(KEY);
 function load() { try { return JSON.parse(store.getItem(KEY)) || demo(); } catch { return demo(); } }
@@ -1258,7 +1259,7 @@ function accUpdModal(a) {
 }
 
 /* ---------- Aide & premiers pas ---------- */
-const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const isInstalled = () => NATIVE || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const START = [
   ['tx', '🧾', 'Note une dépense', 'Bouton + en bas à droite, 5 secondes', () => S.tx.length > 0, 'add-tx'],
@@ -1304,7 +1305,7 @@ const FAQ = [
 let HQ = '';
 function vHelp() {
   const q = norm(HQ.trim()), match = x => !q || norm(x).includes(q);
-  const secs = HELP.filter(h => match(h.t + ' ' + h.s + ' ' + h.b.replace(/<[^>]+>/g, ' '))), faqs = FAQ.filter(f => match(f[0] + ' ' + f[1]));
+  const secs = HELP.filter(h => !(NATIVE && h.id === 'install') && match(h.t + ' ' + h.s + ' ' + h.b.replace(/<[^>]+>/g, ' '))), faqs = FAQ.filter(f => match(f[0] + ' ' + f[1]));
   return `<header class="top"><div><p class="eyebrow">Aide</p><h1>Comment utiliser Boost</h1></div></header>
   <div class="help-search">${ic('search')}<input class="inp" id="help-q" type="search" placeholder="Rechercher : import, sauvegarde, défi…" value="${esc(HQ)}"></div>
   ${!q ? startCard().replace('margin-bottom:16px', 'margin-bottom:6px') : ''}
@@ -2172,7 +2173,7 @@ function vSettings() {
       </div>
     </div>
   </section>
-  ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '' : `<div class="card"><div class="card-h"><h3>📲 Installer sur ton iPhone</h3></div>
+  ${isInstalled() ? '' : `<div class="card"><div class="card-h"><h3>📲 Installer sur ton iPhone</h3></div>
     <p class="mut" style="font-size:14px">Ouvre cette page dans <b style="color:var(--txt)">Safari</b>, touche le bouton <b style="color:var(--txt)">Partager</b> (carré avec une flèche), puis <b style="color:var(--txt)">« Sur l'écran d'accueil »</b>. Boost s'ouvrira en plein écran, comme une vraie appli, même sans connexion.</p></div>`}`;
 }
 
