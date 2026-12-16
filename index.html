@@ -206,6 +206,14 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+/* ----- Abonnements ----- */
+.subs-tot{display:flex;gap:22px;flex-wrap:wrap;margin:-2px 0 12px}.subs-tot div span{display:block;font-size:12.5px;color:var(--mut)}.subs-tot div b{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.sub{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:12px;width:100%;text-align:left;transition:background .15s}
+.sub:hover{background:var(--sub)}.sub .ico{width:38px;height:38px;border-radius:11px;background:var(--sub);display:grid;place-items:center;font-size:18px;flex:none}
+.sub .info{flex:1;min-width:0}.sub .info b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sub .info span{font-size:12px;color:var(--mut)}
+.sub .val{text-align:right;white-space:nowrap}.sub .val b{display:block}.sub .val span{font-size:11.5px;color:var(--mut)}
+.up{font-size:11px;font-weight:700;color:var(--warn);background:rgba(245,158,11,.13);border-radius:99px;padding:1px 7px;margin-left:6px}
+.saved{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(34,197,94,.08);color:var(--ok);font-size:13.5px}
 /* ----- Journal ----- */
 .jr-quick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .jr-quick .em{font-size:26px}.jr-quick>div{flex:1 1 200px}.jr-quick b{display:block}.jr-quick span{font-size:13px;color:var(--mut)}
@@ -563,7 +571,7 @@ function demo() {
     if (rnd() > .45) add(m, 15, 'in', r(300, 650), 'Freelance', 'Mission freelance');
     add(m, 3, 'out', 780, 'Logement', 'Loyer');
     add(m, 2, 'out', 86, 'Transport', 'Abonnement transport');
-    add(m, 5, 'out', 47, 'Abonnements', 'Netflix + Spotify + salle');
+    add(m, 5, 'out', i >= 2 ? 12.99 : 13.49, 'Abonnements', 'Netflix'); add(m, 8, 'out', 10.99, 'Abonnements', 'Spotify'); add(m, 10, 'out', 29.99, 'Abonnements', 'Basic-Fit'); add(m, 18, 'out', 2.99, 'Abonnements', 'iCloud+');
     [6, 13, 20, 27].forEach(d => add(m, d, 'out', r(55, 125), 'Courses', 'Supermarché'));
     for (let k = 0; k < r(2, 4); k++) add(m, r(4, 28), 'out', r(18, 62), 'Restaurants', ['Resto entre potes', 'Burger', 'Sushi', 'Brunch'][k % 4]);
     for (let k = 0; k < r(1, 2); k++) add(m, r(4, 28), 'out', r(25, 95), 'Loisirs', ['Cinéma', 'Concert', 'Escalade'][k % 3]);
@@ -584,7 +592,7 @@ function demo() {
   const recurring = [
     { id: uid(), type: 'in', amount: 2450, cat: 'Salaire', label: 'Salaire', day: 1, from: next, done: [] },
     { id: uid(), type: 'out', amount: 780, cat: 'Logement', label: 'Loyer', day: 3, from: next, done: [] },
-    { id: uid(), type: 'out', amount: 47, cat: 'Abonnements', label: 'Netflix + Spotify + salle', day: 5, from: next, done: [] },
+    { id: uid(), type: 'out', amount: 13.49, cat: 'Abonnements', label: 'Netflix', day: 5, from: next, done: [] },
   ];
   const eom = addDays(shiftMonth(m0, 1) + '-01', -1);
   return {
@@ -631,7 +639,7 @@ const DEFAULT_REMINDERS = [
   { id: 'bilan', on: true, time: '19:00', freq: 'weekly', view: 'bilan', title: '📊 Boost : ton bilan de la semaine', text: 'Fais le point et fixe ton intention pour la semaine prochaine (+50 XP).' },
 ];
 const REM_LABEL = { matin: 'Matin', sport: 'Sport', soir: 'Soir', bilan: 'Bilan du dimanche' };
-function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= []; S.journal ??= {};
+function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= []; S.journal ??= {}; S.subs ??= {};
   // Garde-fous : données venant d'un fichier ou d'une ancienne version
   S.tx = S.tx.filter(t => t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && isFinite(+t.amount)).map(t => (t.amount = Math.abs(+t.amount), t.type = t.type === 'in' ? 'in' : 'out', t.cat ??= 'Autre', t));
   S.goals.forEach(g => { g.current = +g.current || 0; g.target = +g.target || 0; g.step = +g.step || 1; g.area = AREAS[g.area] ? g.area : 'pro'; });
@@ -1126,6 +1134,7 @@ const BADGES = [
   ['goal5', '👑', 'Bâtisseur', 'Atteins 5 objectifs', () => [S.goals.filter(g => pct(g) === 100).length, 5]],
   ['jr7', '🌙', 'Fier de toi', '7 victoires dans ton journal', () => [Object.keys(S.journal).length, 7]],
   ['jr50', '📖', 'Le livre de tes victoires', '50 victoires notées', () => [Object.keys(S.journal).length, 50]],
+  ['cut1', '✂️', 'Chasseur d’abonnements', 'Résilie un abonnement inutile', () => [Object.values(S.subs).filter(x => x.status === 'cancelled').length, 1]],
   ['chal1', '⚔️', 'Défi relevé', 'Réussis ton premier défi', () => [S.challenges.filter(c => c.status === 'won').length, 1]],
   ['chal5', '🎖️', 'Compétiteur', 'Réussis 5 défis', () => [S.challenges.filter(c => c.status === 'won').length, 5]],
   ['acc1', '🏦', 'Gestionnaire', 'Ajoute ton premier compte', () => [S.accounts.length ? 1 : 0, 1]],
@@ -1272,7 +1281,7 @@ const HELP = [
   { id: 'start', em: '👋', t: 'Bien démarrer', s: 'Les 3 gestes du quotidien', b: `<p>Boost marche mieux avec <b>quelques secondes par jour</b> :</p><ul><li><b>Le matin</b> : fais ton check-in (sommeil, énergie, humeur) depuis la carte de l’Accueil.</li><li><b>Dans la journée</b> : note tes dépenses avec le bouton <b>+</b>.</li><li><b>Le soir</b> : coche tes habitudes.</li></ul><p>Le dimanche, ouvre ton <b>Bilan</b> de la semaine. La carte « Premiers pas » de l’Accueil te guide au début.</p>`, go: ['dashboard', 'Aller à l’Accueil'] },
   { id: 'install', em: '📲', t: 'Installer sur l’iPhone', s: 'Icône sur l’écran d’accueil, plein écran', b: `<ul><li>Ouvre Boost dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (carré avec une flèche).</li><li>Choisis <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</li></ul><p>Boost s’ouvre alors comme une vraie appli, marche <b>sans réseau</b> et se met à jour toute seule.</p><p>Sur Android (Chrome) : menu ⋮ → « Installer l’application ».</p>` },
   { id: 'quick', em: '⚡', t: 'Saisie rapide', s: 'Dépenses en 2 taps', b: `<ul><li>Le bouton <b>+</b> ouvre un menu : dépense, revenu, séance, check-in, habitudes.</li><li>Tes <b>dépenses fréquentes</b> s’affichent en pastilles : un tap remplit tout.</li><li>La <b>catégorie se devine</b> d’après le libellé ; si tu la changes, Boost retient ton choix.</li><li><b>« Ajouter et continuer »</b> pour enchaîner plusieurs dépenses.</li><li>« Plus d’options » pour une dépense qui <b>revient chaque mois</b> (loyer, abonnements).</li><li>Sur ordinateur : touche <b>D</b> (dépense) ou <b>R</b> (revenu).</li></ul>` },
-  { id: 'fin', em: '💶', t: 'Finances et budgets', s: 'Mois, budgets, prévision, import', b: `<ul><li><b>Budget du mois</b> : revenus, dépenses, épargne, répartition et budgets par catégorie (à régler dans Réglages).</li><li>La <b>prévision de fin de mois</b> estime ton solde et te dit combien tu peux dépenser par jour.</li><li><b>📥 Importer un relevé</b> : télécharge le fichier CSV ou OFX depuis l’appli de ta banque, puis ouvre-le dans Boost. Les doublons sont détectés, les catégories devinées. Le fichier est lu <b>sur ton téléphone</b>, rien n’est envoyé.</li></ul>`, go: ['finances', 'Ouvrir Finances'] },
+  { id: 'fin', em: '💶', t: 'Finances et budgets', s: 'Mois, budgets, prévision, import', b: `<ul><li><b>Budget du mois</b> : revenus, dépenses, épargne, répartition et budgets par catégorie (à régler dans Réglages).</li><li><b>🔎 Tes abonnements</b> : Boost repère les paiements qui reviennent chaque mois, calcule leur coût par an et te prévient quand un prix augmente.</li><li>La <b>prévision de fin de mois</b> estime ton solde et te dit combien tu peux dépenser par jour.</li><li><b>📥 Importer un relevé</b> : télécharge le fichier CSV ou OFX depuis l’appli de ta banque, puis ouvre-le dans Boost. Les doublons sont détectés, les catégories devinées. Le fichier est lu <b>sur ton téléphone</b>, rien n’est envoyé.</li></ul>`, go: ['finances', 'Ouvrir Finances'] },
   { id: 'patri', em: '🏦', t: 'Patrimoine', s: 'Comptes, valeur nette, courbe', b: `<ul><li>Dans Finances → onglet <b>Patrimoine</b>, ajoute tes comptes : courant, livrets, PEA, assurance vie, crypto, immobilier, crédits.</li><li>Une fois par mois, <b>touche chaque compte</b> pour noter son solde. Boost trace ta valeur nette.</li><li>Lie un objectif à un compte (dans l’objectif) : il <b>avance tout seul</b>.</li></ul>`, go: ['finances', 'Ouvrir Finances', 'patri'] },
   { id: 'sport', em: '🏃', t: 'Sport et sommeil', s: 'Séances, km, nuits, énergie', b: `<ul><li>Note tes séances (type, durée, distance, ressenti). Fixe ton objectif de séances par semaine dans Réglages.</li><li>Le <b>check-in du matin</b> calcule ta nuit à partir de tes heures de coucher et de lever.</li><li>Après quelques semaines, Boost te montre <b>l’effet de tes nuits</b> sur ton énergie, ton sport et tes dépenses.</li></ul>`, go: ['sport', 'Ouvrir Sport'] },
   { id: 'goals', em: '🎯', t: 'Objectifs, défis et badges', s: 'Ce qui te fait avancer', b: `<ul><li>Un <b>objectif</b> = une valeur actuelle, une cible, une échéance. Les boutons +/− le font avancer ; Boost estime la date où tu l’atteindras.</li><li>Les <b>défis</b> durent 7 à 30 jours (« 7 jours sans resto », « 3 séances cette semaine »…) et rapportent de l’XP. Jusqu’à 3 à la fois.</li><li>Les <b>badges</b> se débloquent tout seuls ; ceux à venir montrent ta progression.</li><li>L’<b>XP</b> vient de tout ce que tu fais : habitudes, séances, check-ins, bilans, défis.</li></ul>`, go: ['goals', 'Ouvrir Objectifs'] },
@@ -1302,7 +1311,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v1.9 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.0 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1536,6 +1545,56 @@ function journalAll() {
   o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) return o.remove(); const b = e.target.closest('[data-act=journal]'); if (b) { o.remove(); journalModal(b.dataset.k); } });
 }
 document.addEventListener('submit', e => { if (e.target.id !== 'jr-f') return; e.preventDefault(); const v = e.target.querySelector('input').value; if (v.trim()) saveWin(today(), v); });
+
+/* ---------- Chasseur d'abonnements ---------- */
+const SUB_SKIP = ['Logement', 'Courses', 'Restaurants'];
+function subscriptions() {
+  const from = shiftMonth(curMonth(), -12) + '-01', groups = {};
+  S.tx.filter(t => t.type === 'out' && t.date >= from && !SUB_SKIP.includes(t.cat)).forEach(t => { const k = merchantKey(t.label); if (!k) return; (groups[k] ??= { k, tx: [], rec: false }).tx.push(t); if (t.rec) groups[k].rec = true; });
+  S.recurring.filter(r => r.type === 'out' && !SUB_SKIP.includes(r.cat)).forEach(r => { const k = merchantKey(r.label); if (!k) return; (groups[k] ??= { k, tx: [], rec: true, r }).rec = true; groups[k].r = r; });
+  const out = [];
+  Object.values(groups).forEach(g => {
+    const tx = g.tx.sort((a, b) => a.date.localeCompare(b.date)), months = [...new Set(tx.map(t => t.date.slice(0, 7)))];
+    const last = tx[tx.length - 1], lastAmt = last?.amount ?? g.r?.amount;
+    if (!g.rec) {                                   // repérage : au moins 3 mois, une fois par mois, montant stable
+      if (months.length < 3 || tx.length > months.length * 1.3) return;
+      const rec3 = tx.slice(-3).map(t => t.amount), med = rec3.slice().sort((a, b) => a - b)[1];
+      if ((Math.max(...rec3) - Math.min(...rec3)) / med > .2) return;
+      if (daysBetween(last.date, today()) > 45) return;  // plus vu depuis longtemps : sans doute fini
+    }
+    const prev = tx.length > 1 ? tx[Math.max(0, tx.length - 4)].amount : null, st = S.subs[g.k] || {}; // prix d'il y a environ 3 mois
+    out.push({ k: g.k, name: cleanLabel((last || g.r).label), cat: (last || g.r).cat, monthly: lastAmt, yearly: Math.round(lastAmt * 12), last: last?.date, day: g.r?.day || (last ? +last.date.slice(8) : null), n: months.length,
+      up: prev && lastAmt > prev * 1.03 ? lastAmt - prev : 0, hist: tx.slice(-6).map(t => [t.date, t.amount]), r: g.r, status: st.status });
+  });
+  return out.sort((a, b) => b.monthly - a.monthly);
+}
+const activeSubs = () => subscriptions().filter(x => !x.status);
+const savedSubs = () => Object.values(S.subs).filter(x => x.status === 'cancelled').reduce((a, x) => a + (x.monthly || 0) * 12, 0);
+function subsCard() {
+  const subs = activeSubs(), mo = subs.reduce((a, x) => a + x.monthly, 0), saved = savedSubs();
+  if (!subs.length && !saved) return '';
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>🔎 Tes abonnements</h3><span class="mut" style="font-size:12.5px">${subs.length} trouvé${subs.length > 1 ? 's' : ''}</span></div>
+    <div class="subs-tot"><div><span>Par mois</span><b class="num">${eur(mo, 2)}</b></div><div><span>Par an</span><b class="num" style="color:var(--warn)">${eur(mo * 12)}</b></div></div>
+    ${subs.map(x => `<button class="sub" data-act="sub-open" data-k="${esc(x.k)}"><span class="ico">${CAT_EM[x.cat] || '🔁'}</span><span class="info"><b>${esc(x.name)}${x.up ? `<span class="up">▲ +${eur(x.up, 2)}</span>` : ''}</b><span>${x.day ? 'le ' + x.day + ' du mois · ' : ''}${x.n ? `vu ${x.n} mois` : 'récurrent'}</span></span><span class="val num"><b>${eur(x.monthly, 2)}</b><span>${eur(x.yearly)}/an</span></span></button>`).join('')}
+    ${saved ? `<div class="saved">✂️ Tes résiliations t'économisent <b>${eur(saved)} par an</b>.</div>` : `<p class="mut" style="font-size:12.5px;margin:10px 0 0">💡 Touche un abonnement pour voir son historique, ou le marquer comme résilié.</p>`}</div>`;
+}
+function subModal(k) {
+  const x = subscriptions().find(y => y.k === k); if (!x) return;
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal"><h2>${CAT_EM[x.cat] || '🔁'} ${esc(x.name)}</h2>
+    <div class="subs-tot"><div><span>Par mois</span><b class="num">${eur(x.monthly, 2)}</b></div><div><span>Par an</span><b class="num" style="color:var(--warn)">${eur(x.yearly)}</b></div><div><span>Sur 5 ans</span><b class="num">${eur(x.yearly * 5)}</b></div></div>
+    ${x.up ? `<p style="color:var(--warn);font-size:14px">▲ Le prix a augmenté de ${eur(x.up, 2)} par mois ces derniers mois.</p>` : ''}
+    ${x.hist.length ? `<div class="sub-h" style="font-size:12px;color:var(--mut);margin:6px 0">Derniers paiements</div>${x.hist.slice().reverse().map(([d, a]) => `<div class="rec"><span>${fdate(d, { day: 'numeric', month: 'long', year: 'numeric' })}</span><b class="num">${eur(a, 2)}</b></div>`).join('')}` : ''}
+    <p class="mut" style="font-size:13px;margin:14px 0 4px">Tu ne t'en sers plus ? Résilie-le chez le fournisseur, puis marque-le ici : Boost comptera tes économies${x.r ? ' et arrêtera de l’ajouter chaque mois' : ''}.</p>
+    <div class="acts" style="flex-wrap:wrap"><button class="btn btn-g" data-sx="ignore">Ce n'est pas un abonnement</button><button class="btn btn-p" data-sx="cancel">✂️ Je l'ai résilié</button></div>
+    <button class="link" data-x style="margin-top:12px;font-size:13px">Garder</button></div>`;
+  document.body.appendChild(o);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) return o.remove(); const a = e.target.closest('[data-sx]')?.dataset.sx; if (!a) return;
+    S.subs[x.k] = { status: a === 'cancel' ? 'cancelled' : 'ignored', at: today(), monthly: x.monthly, name: x.name };
+    if (a === 'cancel' && x.r) S.recurring = S.recurring.filter(r => r !== x.r);
+    o.remove(); save(); render(false);
+    toast(a === 'cancel' ? `✂️ Bien joué ! ${eur(x.yearly)} économisés par an` : 'OK, il ne sera plus compté'); });
+}
 
 /* ---------- Apparence ---------- */
 const ACCENTS = {
@@ -1777,6 +1836,7 @@ function insights() {
   const ck = S.checkins?.[today()];
   if (ck) out.push([ENERGY[ck.energy - 1], `Nuit de ${fh(ck.sleep)}`, ck.sleep >= S.sleepTarget ? `Bien reposé : énergie ${ck.energy}/5. Profites-en pour attaquer ta tâche la plus dure.` : `Un peu court (objectif ${fh(S.sleepTarget)}). Couche-toi plus tôt ce soir : ${(() => { const m = (toMin(ck.wake) - S.sleepTarget * 60 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0'); })()} pour te lever à la même heure.`]);
   if (intent) out.push(['🧭', 'Ton intention de la semaine', esc(intent)]);
+  { const su = activeSubs(), y = su.reduce((a, x) => a + x.yearly, 0), up = su.find(x => x.up); if (up) out.push(['📈', `${esc(up.name)} a augmenté`, `+${eur(up.up, 2)} par mois, soit ${eur(up.up * 12)} de plus par an. Ça vaut toujours le coup ?`]); else if (su.length >= 3 && dayN <= 10) out.push(['🔎', `Tes abonnements : ${eur(y)} par an`, `${su.length} paiements qui reviennent chaque mois. Un que tu n’utilises plus ? <button class="link" data-act="go" data-v="finances">Voir</button>`]); }
   const s = sums(monthTx(m));
   const prevSameDay = sums(monthTx(shiftMonth(m, -1)).filter(t => +t.date.slice(8) <= dayN));
   if (prevSameDay.exp) {
@@ -1804,7 +1864,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v1.9</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.0</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1945,6 +2005,7 @@ function vBudget() {
     ${kpi('Solde du mois', eur(s.net), `<span class="delta ${s.net >= 0 ? 'up' : 'down'}">${s.inc ? Math.round(s.net / s.inc * 100) : 0}% épargné</span>`, 'var(--ok)')}
   </section>
   ${FM === curMonth() && S.tx.length ? forecastCard() : ''}
+  ${FM === curMonth() ? subsCard() : ''}
   <section class="grid g-1-1">
     <div class="card"><div class="card-h"><h3>Répartition des dépenses</h3></div>${donut(FM)}</div>
     <div class="card"><div class="card-h"><h3>Budgets du mois</h3><button class="link" data-act="go" data-v="settings">Modifier →</button></div>
@@ -2311,6 +2372,7 @@ document.addEventListener('click', e => {
     case 'ff': FF = k; return render(false);
     case 'ftab': FTAB = k; return render(false);
     case 'recap': return openRecap();
+    case 'sub-open': return subModal(k);
     case 'journal': return journalModal(k || today());
     case 'journal-all': return journalAll();
     case 'sy-now': return syncNow(true);
