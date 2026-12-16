@@ -1036,7 +1036,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.9</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">Données sur cet appareil · v0.9.1</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -1555,7 +1555,16 @@ if (FIRST) onboarding();
 else { autoSnap(); if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`); }
 
 /* ---------- Mode hors-ligne / installation ---------- */
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  // Mise à jour automatique : on vérifie à chaque retour dans l'appli, et on recharge dès qu'une nouvelle version est prête
+  const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(() => {});
+}
 // Demande au navigateur de ne pas effacer les données (si possible)
 navigator.storage?.persist?.().catch(() => {});
 </script>
