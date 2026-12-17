@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confidentialité — Boost</title>
+<meta name="description" content="Ce que Boost fait de tes données : presque rien, et tout reste sur ton téléphone.">
+<meta name="theme-color" content="#050506">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{--bg:#050506;--card:#0f0f11;--txt:#f2f2f3;--mut:#8e8e95;--line:rgba(255,255,255,.08);--ok:#22c55e}
+@media (prefers-color-scheme:light){:root{--bg:#f2f2f3;--card:#fff;--txt:#111113;--mut:#5f5f66;--line:rgba(0,0,0,.08)}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--txt);line-height:1.6;-webkit-font-smoothing:antialiased;
+  padding:calc(40px + env(safe-area-inset-top)) 22px calc(60px + env(safe-area-inset-bottom))}
+main{max-width:660px;margin:0 auto}
+a{color:inherit;text-underline-offset:3px}
+.back{display:inline-flex;align-items:center;gap:8px;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:34px}
+.logo{width:28px;height:28px;border-radius:8px;background:#f4f4f5;display:grid;place-items:center}
+.logo svg{width:15px;height:15px}
+h1{font-size:clamp(34px,8vw,48px);line-height:1.05;letter-spacing:-.035em;font-weight:700;margin-bottom:14px}
+.lead{font-size:19px;color:var(--mut);margin-bottom:12px}
+.maj{font-size:14px;color:var(--mut);margin-bottom:40px}
+.short{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 22px;margin-bottom:46px}
+.short li{list-style:none;display:flex;gap:14px;padding:15px 0;border-top:1px solid var(--line);margin-top:-1px}
+.short li span{flex:none;font-size:20px;line-height:1.4}
+h2{font-size:22px;letter-spacing:-.02em;margin:40px 0 10px}
+h3{font-size:16px;margin:22px 0 4px}
+p,ul{margin-bottom:12px}
+ul{padding-left:20px}
+li{margin-bottom:6px}
+.mut{color:var(--mut)}
+footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./"><span class="logo"><svg viewBox="0 0 24 24" fill="#0a0a0b"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Boost</a>
+
+  <h1>Tes données restent à toi.</h1>
+  <p class="lead">Boost suit ton argent, ton sport, ton sommeil et tes habitudes. Ce sont des informations intimes, alors elles restent sur ton téléphone.</p>
+  <p class="maj">Mise à jour le 17 décembre 2026</p>
+
+  <ul class="short">
+    <li><span>📱</span><div><b>Tout est stocké sur ton appareil.</b> Boost n’a pas besoin de compte pour fonctionner.</div></li>
+    <li><span>🚫</span><div><b>Aucune publicité, aucun pistage.</b> Pas de cookies publicitaires, pas d’outil de mesure d’audience, rien n’est vendu ni partagé.</div></li>
+    <li><span>❤️</span><div><b>Apple Santé en lecture seule.</b> Boost lit tes séances et ton sommeil seulement si tu l’autorises, et n’écrit rien.</div></li>
+    <li><span>☁️</span><div><b>La synchronisation est facultative.</b> Si tu crées un compte, une copie de tes données est gardée pour tes autres appareils. Tu peux la supprimer quand tu veux.</div></li>
+  </ul>
+
+  <h2>Ce que Boost enregistre</h2>
+  <p>Tout ce que tu saisis : dépenses et revenus, comptes et patrimoine, budgets, séances de sport, nuits et ressenti du matin, habitudes, objectifs, défis, victoires du journal et réglages. Ces données sont enregistrées <b>dans la mémoire de l’appli sur ton appareil</b>. Elles ne sont envoyées nulle part, sauf si tu actives la synchronisation (voir plus bas).</p>
+
+  <h3>Relevés bancaires</h3>
+  <p>Quand tu importes un fichier CSV ou OFX de ta banque, il est lu <b>directement sur ton téléphone</b>. Le fichier n’est jamais envoyé. Boost ne se connecte pas à ta banque et ne te demande jamais tes identifiants bancaires.</p>
+
+  <h3>Apple Santé (iPhone)</h3>
+  <p>Si tu l’actives dans les Réglages, Boost demande à iOS la permission de <b>lire</b> tes entraînements (type, durée, distance, calories) et tes données de sommeil. Tu choisis toi-même quelles catégories partager.</p>
+  <ul>
+    <li>Boost n’écrit rien dans Apple Santé.</li>
+    <li>Ces données servent uniquement à remplir ton suivi sport et sommeil dans l’appli.</li>
+    <li>Elles ne sont jamais utilisées pour de la publicité, jamais vendues, jamais partagées avec des tiers.</li>
+    <li>Tu peux retirer l’accès à tout moment : Réglages de l’iPhone → Santé → Accès aux données et appareils → Boost.</li>
+  </ul>
+
+  <h3>Face ID</h3>
+  <p>Le verrouillage par Face ID ou Touch ID est géré par iOS. Boost reçoit seulement une réponse « oui » ou « non ». Il n’a <b>jamais accès</b> à ton visage ni à tes empreintes.</p>
+
+  <h3>Notifications et widget</h3>
+  <p>Les rappels sont programmés sur ton téléphone (notifications locales). Aucun serveur ne t’envoie de messages. Le widget lit un petit résumé de ta journée, stocké lui aussi sur ton téléphone.</p>
+
+  <h3>Sauvegardes</h3>
+  <p>Quand tu fais une sauvegarde, Boost crée un fichier que <b>toi</b> tu enregistres où tu veux, par exemple dans iCloud Drive. Boost ne le transmet à personne.</p>
+
+  <h2>Si tu crées un compte (facultatif)</h2>
+  <p>La synchronisation permet de retrouver tes données sur plusieurs appareils. Si tu l’actives :</p>
+  <ul>
+    <li><b>Ton adresse e-mail</b> sert à te connecter. Tu reçois un code à usage unique, il n’y a pas de mot de passe.</li>
+    <li><b>Une copie de tes données Boost</b> est stockée chez notre hébergeur, Supabase. Cela inclut les séances et les nuits importées depuis Apple Santé, si tu les as importées.</li>
+    <li>Chaque compte ne peut lire que ses propres données. Les échanges sont chiffrés (HTTPS).</li>
+    <li>Ces données ne servent qu’à la synchronisation. Personne ne les analyse, ne les vend ni ne les utilise pour de la publicité.</li>
+  </ul>
+  <p>Dans <b>Réglages → Compte</b>, tu peux supprimer la copie sur le serveur à tout moment. Pour supprimer aussi ton compte et ton adresse e-mail, écris-nous (voir plus bas) : c’est fait sous 30 jours.</p>
+
+  <h3>Liste d’attente</h3>
+  <p>Si tu laisses ton e-mail sur la page de présentation de Boost, il sert uniquement à te prévenir du lancement. Il n’est jamais partagé. Tu peux demander à le retirer à tout moment.</p>
+
+  <h2>Tes droits</h2>
+  <p>Conformément au RGPD, tu peux accéder à tes données, les corriger, les exporter ou les supprimer.</p>
+  <ul>
+    <li><b>Les exporter</b> : Réglages → Sauvegarde. Tu obtiens un fichier avec tout ce que Boost contient.</li>
+    <li><b>Les supprimer de ton appareil</b> : Réglages → Tes données → Tout effacer, ou supprime l’appli.</li>
+    <li><b>Les supprimer du serveur</b> : Réglages → Compte, ou écris-nous.</li>
+  </ul>
+  <p>Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</p>
+
+  <h2>Enfants</h2>
+  <p>Boost ne s’adresse pas aux enfants de moins de 15 ans et ne collecte pas sciemment leurs données.</p>
+
+  <h2>Changements</h2>
+  <p>Si cette politique change, la date en haut de la page sera mise à jour. Pour un changement important (par exemple une nouvelle donnée envoyée sur le serveur), l’appli te préviendra.</p>
+
+  <h2>Nous contacter</h2>
+  <p>Pour toute question ou demande sur tes données : <a href="https://github.com/Aurelien2811/boost/issues">ouvre une demande ici</a>.</p>
+
+  <footer>Boost · Ta vie, en mode jeu</footer>
+</main>
+</body>
+</html>
