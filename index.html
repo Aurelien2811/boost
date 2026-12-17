@@ -83,6 +83,8 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;transition:.2s var(--ease);white-space:nowrap}
 .btn svg{width:16px;height:16px}
 .btn-p{background:var(--acc);color:var(--on-acc)}
+.pro-cta:has(.cta-sub){flex-direction:column;gap:0;line-height:1.25}
+.cta-sub{display:block;font-size:12.5px;font-weight:500;opacity:.85;margin-top:2px}
 .btn-p:hover{filter:brightness(1.08)}.btn-p:active,.btn-g:active{transform:scale(.97)}
 .btn-g{background:rgba(var(--fg),.06);border:1px solid var(--line)}
 .btn-g:hover{background:rgba(var(--fg),.1)}
@@ -1599,6 +1601,8 @@ function startCard() {
     <div class="bar" style="margin:-4px 0 12px"><i style="width:${Math.round(n / st.length * 100)}%"></i></div>
     <div class="fsteps">${st.map(x => `<button class="fstep ${x.ok ? 'ok' : ''}" data-act="start-do" data-k="${x.act}"><span class="ck">${x.ok ? '✓' : ''}</span><span style="font-size:20px">${x.em}</span><div><b>${x.t}</b><span>${x.d}</span></div>${x.ok ? '' : '<span class="link">→</span>'}</button>`).join('')}</div></div>`;
 }
+// Synchronisation Supabase (serveur en Europe) : URL du projet + clé « anon » publique, à remplir quand le projet existe
+const SB = { url: '', key: '' };
 const HELP = [
   { id: 'start', em: '👋', t: 'Bien démarrer', s: 'Les 3 gestes du quotidien', b: `<p>Boost marche mieux avec <b>quelques secondes par jour</b> :</p><ul><li><b>Le matin</b> : fais ton check-in (sommeil, énergie, humeur) depuis la carte de l’Accueil.</li><li><b>Dans la journée</b> : note tes dépenses avec le bouton <b>+</b>.</li><li><b>Le soir</b> : coche tes habitudes.</li></ul><p>Le dimanche, ouvre ton <b>Bilan</b> de la semaine. La carte « Premiers pas » de l’Accueil te guide au début.</p>`, go: ['dashboard', 'Aller à l’Accueil'] },
   { id: 'install', em: '📲', t: 'Installer sur l’iPhone', s: 'Icône sur l’écran d’accueil, plein écran', b: `<ul><li>Ouvre Boost dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (carré avec une flèche).</li><li>Choisis <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</li></ul><p>Boost s’ouvre alors comme une vraie appli, marche <b>sans réseau</b> et se met à jour toute seule.</p><p>Sur Android (Chrome) : menu ⋮ → « Installer l’application ».</p>` },
@@ -1615,7 +1619,7 @@ const HELP = [
 ];
 const FAQ = [
   ['Mes données sont-elles envoyées quelque part ?', 'Sans compte, non : tout reste dans ton téléphone. Si tu te connectes pour la synchronisation, une copie est gardée sur un serveur sécurisé en Europe, lisible seulement avec ton compte. Les fichiers de relevés bancaires ne sont jamais envoyés, et Boost ne se connecte jamais à ta banque.'],
-  ['Comment avoir Boost sur mon iPhone et mon ordinateur ?', 'Avec Boost Pro : Réglages → Compte et synchronisation, puis connecte-toi avec le même e-mail sur chaque appareil. Tes données se mettent à jour toutes seules, même si tu as modifié des choses des deux côtés.'],
+  ...(SB.url && SB.key ? [['Comment avoir Boost sur mon iPhone et mon ordinateur ?', 'Avec Boost Pro : Réglages → Compte et synchronisation, puis connecte-toi avec le même e-mail sur chaque appareil. Tes données se mettent à jour toutes seules, même si tu as modifié des choses des deux côtés.']] : []),
   ['Comment annuler Boost Pro ?', NATIVE ? 'Réglages → Boost Pro → Gérer mon abonnement, au moins 24 h avant le renouvellement. Tu gardes Pro jusqu’à la fin de la période payée, et rien n’est effacé.' : 'Depuis ton espace client Lemon Squeezy (lien dans l’e-mail de ta commande). Tu gardes Pro jusqu’à la fin de la période payée, et rien n’est effacé.'],
   ['Boost marche-t-il sans internet ?', 'Oui, une fois installé sur l’écran d’accueil. Internet sert seulement à récupérer les mises à jour.'],
   ['Je ne vois pas la dernière nouveauté.', 'Ferme complètement Boost (balaye-le vers le haut dans le sélecteur d’apps) puis rouvre-le. La version est affichée en bas des Réglages.'],
@@ -1635,13 +1639,12 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.19 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.20 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
 /* ---------- Comptes & synchronisation (Supabase) ---------- */
 // Projet Supabase : adresse et clé publique (la clé « anon / publishable » est faite pour être dans l'appli).
-const SB = { url: '', key: '' };
 const SYNC_KEY = 'boost-sync-v1', SYNC_SKIP = ['installSeen', 'lastBackup'];
 let SY = (() => { try { return JSON.parse(store.getItem(SYNC_KEY)) || {}; } catch { return {}; } })();
 const sySave = () => { try { store.setItem(SYNC_KEY, JSON.stringify(SY)); } catch { } };
@@ -1768,8 +1771,9 @@ async function appleProducts() {
   return IAP_P;
 }
 if (SKB) { appleRefresh(); SKB.addListener?.('change', st => { PRO.apple = st; proSave(); render(false); }); }
+const SYNC_READY = !!(SB.url && SB.key);   // tant que la synchro n'est pas branchée, on ne la promet nulle part (règle Apple 2.3.1)
 const PRO_PERKS = [
-  ['☁️', 'Compte et synchro', 'Tes données sur iPhone, ordi et tablette, sauvegardées toutes seules.'],
+  ...(SYNC_READY ? [['☁️', 'Compte et synchro', 'Tes données sur iPhone, ordi et tablette, sauvegardées toutes seules.']] : []),
   ['🎯', 'Objectifs illimités', 'La version gratuite en garde 3 en même temps.'],
   ['🎨', 'Toutes les couleurs', 'Violet, bleu, vert, orange, rose pour l’accent de l’appli.'],
   ['🎁', 'Ton année en récap', 'L’histoire de tes 12 mois en une story à partager.'],
@@ -1811,8 +1815,8 @@ function proModal(why) {
         ${[['yearly', 'Annuel', y?.price || '29,99 €', 'par an, renouvelé chaque année', `–${perMonth} %`], ['monthly', 'Mensuel', mo?.price || '3,99 €', 'par mois, renouvelé chaque mois', '']].map(([k, n, pr, sub, badge]) =>
           `<button class="plan ${PLAN === k ? 'on' : ''}" data-plan="${k}"><i class="plan-r"></i><span class="plan-l"><span class="plan-n">${n}${badge ? ` <em>${badge}</em>` : ''}</span><small>${sub}</small></span><b class="num">${pr}</b></button>`).join('')}
       </div>
-      ${!IAP_P ? `<button class="btn btn-p pro-cta" disabled>${busy ? 'Connexion à l’App Store…' : 'Abonnement indisponible pour le moment'}</button><p class="pro-fine">Vérifie ta connexion internet puis réessaie.</p>`
-        : `<button class="btn btn-p pro-cta" data-pro="buy" ${busy ? 'disabled' : ''}>${busy ? 'Un instant…' : trial ? `Essayer gratuitement ${trial} jours` : `S’abonner pour ${price}/${per}`}</button>
+      ${!IAP_P ? (busy ? `<button class="btn btn-p pro-cta" disabled>Connexion à l’App Store…</button>` : `<button class="btn btn-p pro-cta" data-pro="reload">Réessayer</button><p class="pro-fine">L’App Store ne répond pas. Vérifie ta connexion internet puis réessaie.</p>`)
+        : `<button class="btn btn-p pro-cta" data-pro="buy" ${busy ? 'disabled' : ''}>${busy ? 'Un instant…' : trial ? `Essayer gratuitement ${trial} jours<small class="cta-sub">puis ${price}/${per}, annulable à tout moment</small>` : `S’abonner pour ${price}/${per}`}</button>
       <p class="pro-fine">${trial ? `Gratuit pendant ${trial} jours, puis ${price}/${per}. ` : ''}Paiement par ton compte Apple. L’abonnement se renouvelle automatiquement sauf si tu l’annules au moins 24 h avant la fin de la période, dans les réglages de ton compte App Store.</p>`}
       <div class="pro-foot"><button class="link" data-pro="restore">Restaurer mes achats</button><button class="link" data-pro="close">Plus tard</button></div>
       <p class="pro-fine" style="margin-top:8px"><a href="${APPLE_EULA}" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="${SITE}confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>
@@ -1825,6 +1829,7 @@ function proModal(why) {
     const pl = e.target.closest('[data-plan]'); if (pl) { PLAN = pl.dataset.plan; return draw(); }
     const a = e.target.closest('[data-pro]')?.dataset.pro;
     if (a === 'close') o.remove();
+    if (a === 'reload' && !busy) { busy = true; draw(); await appleProducts(); busy = false; if (o.isConnected) draw(); }
     if (a === 'buy' && !busy) {
       busy = true; draw();
       try { const r = await SKB.buy({ id: IAP[PLAN] });
@@ -1871,9 +1876,9 @@ function proCard() {
   return `<div class="card pro-card"><div class="card-h"><h3>⭐ Boost Pro</h3>${st}</div>
     ${lic ? `<p class="mut" style="font-size:14px;margin:0 0 14px">Merci de soutenir Boost. Toutes les fonctions sont ouvertes.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${NATIVE ? '' : `<a class="btn btn-g" href="${PAY.portal}" target="_blank" rel="noopener">Gérer mon abonnement</a>`}<button class="btn btn-g" data-act="pro-off">Retirer la clé de cet appareil</button></div>`
-    : `<p class="mut" style="font-size:14px;margin:0 0 14px">${t ? 'Ton essai donne accès à tout Boost.' : 'Synchro, objectifs illimités, toutes les couleurs et le récap de l’année.'} À partir de 2,50 €/mois.</p>
+    : `<p class="mut" style="font-size:14px;margin:0 0 14px">${t ? 'Ton essai donne accès à tout Boost.' : (SYNC_READY ? 'Synchro, objectifs' : 'Objectifs') + ' illimités, toutes les couleurs et le récap de l’année.'}${NATIVE ? '' : ' À partir de 2,50 €/mois.'}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><button class="btn btn-p" data-act="pro">Voir Boost Pro</button>${NATIVE ? '<button class="btn btn-g" data-act="pro-restore">Restaurer mes achats</button>' : ''}</div>
-      <form id="pro-f" class="row2" style="grid-template-columns:1fr auto;align-items:end"><div class="field" style="margin:0"><label>Tu as une clé Pro ?</label><input class="inp" id="pro-key" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="btn btn-g" type="submit">Activer</button></form>`}
+      ${NATIVE ? '' : `<form id="pro-f" class="row2" style="grid-template-columns:1fr auto;align-items:end"><div class="field" style="margin:0"><label>Tu as une clé Pro ?</label><input class="inp" id="pro-key" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="btn btn-g" type="submit">Activer</button></form>`}`}
   </div>`;
 }
 document.addEventListener('submit', async e => {
@@ -1884,7 +1889,7 @@ document.addEventListener('submit', async e => {
   catch (er) { b.disabled = false; b.textContent = 'Activer'; toast('⚠️ ' + er.message); }
 });
 function accountCard() {
-  if (!syncOn()) return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div><p class="mut" style="font-size:14px;margin:0">Bientôt : crée un compte pour retrouver tes données sur tous tes appareils, sauvegardées automatiquement.</p></div>`;
+  if (!syncOn()) return '';   // pas d'annonce « bientôt » : Apple refuse les fonctions pas encore disponibles
   if (signedIn()) return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div>
     <p style="margin:0 0 4px">Connecté : <b>${esc(SY.email || '')}</b></p><p id="sync-st" style="font-size:13.5px;margin:0 0 14px">${isPro() ? syncStatus() : '<span style="color:var(--warn)">⏸ Synchro en pause : elle fait partie de Boost Pro. Tes données restent sur cet appareil.</span>'}</p>
     <p class="mut" style="font-size:13px;margin:0 0 14px">Tes données se synchronisent toutes seules entre tes appareils connectés à ce compte. Elles restent aussi sur cet appareil, utilisables hors-ligne.</p>
@@ -2466,7 +2471,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.19</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.20</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
