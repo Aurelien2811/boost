@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aide — Boost</title>
+<meta name="description" content="Réponses aux questions sur Boost : sauvegarde, import bancaire, Apple Santé, Face ID, abonnement Boost Pro, et comment nous contacter.">
+<meta name="theme-color" content="#050506">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{--bg:#050506;--card:#0f0f11;--txt:#f2f2f3;--mut:#8e8e95;--line:rgba(255,255,255,.08);
+  --money:#3ee0a8;--sport:#ff7357;--sleep:#8f97ff;--habit:#ffc94a}
+@media (prefers-color-scheme:light){:root{--bg:#f2f2f3;--card:#fff;--txt:#111113;--mut:#5f5f66;--line:rgba(0,0,0,.08);
+  --money:#0a8f62;--sport:#e04a2c;--sleep:#4c55d6;--habit:#a87800}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--txt);line-height:1.6;-webkit-font-smoothing:antialiased;
+  padding:calc(40px + env(safe-area-inset-top)) 22px calc(60px + env(safe-area-inset-bottom))}
+main{max-width:660px;margin:0 auto}
+a{color:inherit;text-underline-offset:3px}
+.back{display:inline-flex;align-items:center;gap:8px;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:34px}
+.logo{width:28px;height:28px;border-radius:8px;background:#f4f4f5;display:grid;place-items:center}
+.logo svg{width:15px;height:15px}
+h1{font-size:clamp(34px,8vw,48px);line-height:1.05;letter-spacing:-.035em;font-weight:700;margin-bottom:14px}
+.lead{font-size:19px;color:var(--mut);margin-bottom:30px}
+.contact{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:44px}
+.contact b{display:block;font-size:17px;margin-bottom:4px}
+.contact p{color:var(--mut);font-size:15px;margin-bottom:14px}
+.btn{display:inline-block;background:var(--txt);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;padding:11px 18px;border-radius:12px}
+h2{font-size:22px;letter-spacing:-.02em;margin:44px 0 6px;padding-left:14px;border-left:4px solid var(--c,var(--line))}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:15px 30px 15px 0;font-weight:600;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:22px;font-weight:400;color:var(--mut)}
+details[open] summary::after{content:"–"}
+summary:focus-visible{outline:2px solid var(--txt);outline-offset:4px;border-radius:6px}
+details>div{padding:0 0 16px;color:var(--mut)}
+details>div b{color:var(--txt)}
+details ul,details ol{padding-left:20px}
+details li{margin-bottom:4px}
+footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./"><span class="logo"><svg viewBox="0 0 24 24" fill="#0a0a0b"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Boost</a>
+
+  <h1>Aide</h1>
+  <p class="lead">Les réponses aux questions les plus fréquentes. Dans l’appli, tu retrouves aussi un guide complet : Réglages → Aide et guide.</p>
+
+  <div class="contact">
+    <b>Une question, un bug, une idée ?</b>
+    <p>Écris-nous : on répond en général sous 2 jours ouvrés. Indique ton modèle d’appareil et la version de Boost (affichée en bas des Réglages).</p>
+    <a class="btn" href="https://github.com/Aurelien2811/boost/issues">Nous écrire</a>
+  </div>
+
+  <h2 style="--c:var(--txt)">Bien démarrer</h2>
+  <details><summary>Faut-il créer un compte ?</summary><div>Non. Boost fonctionne entièrement sans compte : tes données sont enregistrées sur ton appareil. Un compte sert seulement à synchroniser plusieurs appareils, avec Boost Pro.</div></details>
+  <details><summary>Boost marche-t-il sans internet ?</summary><div>Oui. Internet sert seulement aux mises à jour, à la synchronisation et à la vérification de l’abonnement.</div></details>
+  <details><summary>Que veut dire le pourcentage de l’Accueil ?</summary><div>C’est la part de ta journée remplie dans les quatre domaines : <b>argent</b> (budget du mois respecté), <b>sport</b> (séances de la semaine), <b>sommeil</b> (ta nuit comparée à ton objectif) et <b>habitudes</b> (cochées aujourd’hui). La bande de couleurs te montre lequel est le plus en retard.</div></details>
+  <details><summary>Comment avoir Boost sur l’écran d’accueil de mon ordinateur ou d’un téléphone Android ?</summary><div>Ouvre <a href="./">aurelien2811.github.io/boost</a> dans ton navigateur, puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil » dans son menu.</div></details>
+
+  <h2 style="--c:var(--money)">Argent</h2>
+  <details><summary>Comment importer le relevé de ma banque ?</summary><div><ol><li>Sur le site de ta banque, télécharge ton relevé au format <b>CSV</b> ou <b>OFX</b> (souvent dans « Mes comptes → Exporter » ou « Télécharger les opérations »).</li><li>Dans Boost : Finances → <b>Importer un relevé</b>, puis choisis le fichier.</li><li>Vérifie l’aperçu : tu peux corriger une catégorie, Boost s’en souviendra pour la suite.</li></ol>Le fichier est lu sur ton appareil et n’est jamais envoyé. Boost ne se connecte jamais à ta banque.</div></details>
+  <details><summary>Comment corriger ou supprimer une dépense ?</summary><div>Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.</div></details>
+  <details><summary>Comment régler mes budgets ?</summary><div>Réglages → <b>Profil &amp; budgets mensuels</b> : ton revenu habituel et un montant par catégorie. Finances te montre ensuite combien tu peux encore dépenser par jour.</div></details>
+
+  <h2 style="--c:var(--sport)">Sport et sommeil</h2>
+  <details><summary>Comment relier Apple Santé ? (iPhone)</summary><div>Réglages → <b>Apple Santé</b> → Connecter, puis autorise les catégories que tu veux partager. Boost lit tes entraînements et ton sommeil, et n’écrit rien. Pour retirer l’accès : Réglages de l’iPhone → Santé → Accès aux données et appareils → Boost.</div></details>
+  <details><summary>Mes séances Apple Santé n’apparaissent pas.</summary><div>Vérifie que l’accès est bien autorisé (voir ci-dessus), puis rouvre Boost : l’import se fait à l’ouverture. Les séances notées à la main ne sont pas dupliquées.</div></details>
+
+  <h2 style="--c:var(--habit)">Habitudes et objectifs</h2>
+  <details><summary>Ma série est retombée à zéro.</summary><div>Une série compte les jours <b>d’affilée</b> où l’habitude est cochée. Si tu as oublié de cocher un jour, va dans Habitudes → <b>14 derniers jours</b> et touche la case du jour manqué : la série se recalcule.</div></details>
+  <details><summary>Combien d’objectifs puis-je suivre ?</summary><div>3 objectifs en cours dans la version gratuite (les objectifs atteints ne comptent pas), autant que tu veux avec Boost Pro.</div></details>
+
+  <h2 style="--c:var(--sleep)">Sauvegarde, sécurité et données</h2>
+  <details><summary>Comment ne jamais perdre mes données ?</summary><div><ul><li>Boost garde une <b>copie automatique</b> par jour pendant 14 jours sur ton appareil (Réglages → Copies automatiques).</li><li>Fais aussi une <b>sauvegarde</b> régulière : Réglages → Sauvegarde → « Sauvegarder maintenant », puis « Enregistrer dans Fichiers » → iCloud Drive. Boost te le rappelle.</li></ul></div></details>
+  <details><summary>Je change de téléphone.</summary><div>Fais une sauvegarde sur l’ancien (voir ci-dessus). Sur le nouveau, installe Boost puis Réglages → Tes données → <b>Restaurer depuis un fichier</b>. Avec Boost Pro et la synchronisation, il suffit de te connecter avec le même e-mail.</div></details>
+  <details><summary>Comment verrouiller Boost avec Face ID ? (iPhone)</summary><div>Réglages → <b>Verrouillage</b>. Boost demande Face ID (ou ton code) à chaque ouverture et masque son contenu dans le sélecteur d’applis.</div></details>
+  <details><summary>Comment supprimer mes données ou mon compte ?</summary><div><ul><li>Sur l’appareil : Réglages → Tes données → <b>Tout effacer et partir de zéro</b>, ou supprime l’appli.</li><li>Ton compte de synchronisation : Réglages → Compte → <b>Supprimer mon compte</b>. C’est immédiat et définitif.</li></ul>Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</div></details>
+
+  <h2 style="--c:var(--txt)">Boost Pro</h2>
+  <details><summary>Que contient Boost Pro ?</summary><div>La synchronisation entre tes appareils, des objectifs illimités, toutes les couleurs d’accent et le récap de ton année. Tout le reste de Boost est gratuit. Prix : 29,99 € par an ou 3,99 € par mois, avec 14 jours d’essai gratuit.</div></details>
+  <details><summary>J’ai pris Boost Pro sur l’iPhone : comment l’annuler ?</summary><div>Dans Boost : Réglages → Boost Pro → <b>Gérer mon abonnement</b>. Ou dans les Réglages de l’iPhone → ton nom → <b>Abonnements</b> → Boost. Annule au moins 24 h avant la date de renouvellement. Tu gardes Pro jusqu’à la fin de la période payée.</div></details>
+  <details><summary>J’ai pris Boost Pro sur le site : comment l’annuler ?</summary><div>Depuis ton espace client <a href="https://app.lemonsqueezy.com/my-orders">Lemon Squeezy</a> (le lien est aussi dans l’e-mail de ta commande). Tu gardes Pro jusqu’à la fin de la période payée. Les règles complètes sont dans les <a href="cgv.html">conditions de vente</a>.</div></details>
+  <details><summary>Je ne retrouve plus mon abonnement sur un nouvel iPhone.</summary><div>Ouvre la fenêtre Boost Pro et touche <b>Restaurer mes achats</b>, avec le même compte Apple que lors de l’achat.</div></details>
+  <details><summary>Comment me faire rembourser ?</summary><div><ul><li><b>Achat sur l’iPhone</b> : les remboursements sont gérés par Apple, sur <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</li><li><b>Achat sur le site</b> : écris-nous dans les 14 jours suivant ton premier paiement (voir les <a href="cgv.html">conditions de vente</a>).</li></ul></div></details>
+  <details><summary>Que se passe-t-il si j’arrête Boost Pro ?</summary><div>Boost repasse en version gratuite <b>sans rien effacer</b>. Tes objectifs restent visibles, la couleur revient en graphite et la synchronisation se met en pause.</div></details>
+
+  <footer>Boost · Ta vie, en mode jeu · <a href="confidentialite.html">Confidentialité</a> · <a href="cgv.html">Conditions de vente</a></footer>
+</main>
+</body>
+</html>

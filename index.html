@@ -1558,13 +1558,15 @@ const HELP = [
 ];
 const FAQ = [
   ['Mes données sont-elles envoyées quelque part ?', 'Sans compte, non : tout reste dans ton téléphone. Si tu te connectes pour la synchronisation, une copie est gardée sur un serveur sécurisé en Europe, lisible seulement avec ton compte. Les fichiers de relevés bancaires ne sont jamais envoyés, et Boost ne se connecte jamais à ta banque.'],
-  ['Comment avoir Boost sur mon iPhone et mon ordinateur ?', 'Réglages → Compte et synchronisation : connecte-toi avec le même e-mail sur chaque appareil. Tes données se mettent à jour toutes seules, même si tu as modifié des choses des deux côtés.'],
+  ['Comment avoir Boost sur mon iPhone et mon ordinateur ?', 'Avec Boost Pro : Réglages → Compte et synchronisation, puis connecte-toi avec le même e-mail sur chaque appareil. Tes données se mettent à jour toutes seules, même si tu as modifié des choses des deux côtés.'],
+  ['Comment annuler Boost Pro ?', NATIVE ? 'Réglages → Boost Pro → Gérer mon abonnement, au moins 24 h avant le renouvellement. Tu gardes Pro jusqu’à la fin de la période payée, et rien n’est effacé.' : 'Depuis ton espace client Lemon Squeezy (lien dans l’e-mail de ta commande). Tu gardes Pro jusqu’à la fin de la période payée, et rien n’est effacé.'],
   ['Boost marche-t-il sans internet ?', 'Oui, une fois installé sur l’écran d’accueil. Internet sert seulement à récupérer les mises à jour.'],
   ['Je ne vois pas la dernière nouveauté.', 'Ferme complètement Boost (balaye-le vers le haut dans le sélecteur d’apps) puis rouvre-le. La version est affichée en bas des Réglages.'],
   ['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».'],
   ['Comment corriger ou supprimer une dépense ?', 'Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.'],
   ['Une catégorie est mal devinée à l’import.', 'Change-la dans l’aperçu : Boost applique ton choix aux lignes du même marchand et s’en souviendra. Tu peux effacer ces règles dans Réglages.'],
-  ['Puis-je avoir un widget ?', 'Pas encore : une appli web ne peut pas créer de widget iPhone. C’est prévu pour une future version.'],
+  ['Puis-je avoir un widget ?', NATIVE ? 'Oui : appuie longuement sur l’écran d’accueil de l’iPhone, touche « Modifier » puis « Ajouter un widget », et choisis Boost.' : 'Oui, dans l’appli Boost de l’App Store. La version web ne peut pas créer de widget.'],
+  ['Je n’ai pas trouvé ma réponse.', 'Toutes les questions fréquentes et le formulaire de contact sont sur aurelien2811.github.io/boost/aide.html.'],
 ];
 let HQ = '';
 function vHelp() {
@@ -1576,7 +1578,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.9 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.10 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2407,7 +2409,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.9</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.10</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
