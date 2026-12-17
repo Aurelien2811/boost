@@ -489,6 +489,19 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit}
 .onb .feat{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mut);margin-bottom:22px}
 .onb .btn{width:100%;justify-content:center;padding:13px}
 .onb .acts2{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.onb .big-logo.four{background:linear-gradient(135deg,var(--d-money),var(--d-sport) 40%,var(--d-sleep) 70%,var(--d-habit))}
+.onb .big-logo.four svg{stroke:#0a0a0b;fill:#0a0a0b}
+.onb .doms{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 22px}
+.onb .doms span{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--dc)}
+.onb .doms i{width:100%;height:8px;border-radius:9px;background:var(--dc)}
+.onb .step{font-size:12px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.onb-set{text-align:left;padding:14px 0;border-top:1px solid var(--line)}
+.onb-set:first-of-type{border-top:0;padding-top:4px}
+.onb-set h3{font-size:14.5px;margin:0 0 9px;display:flex;align-items:center;gap:8px;color:var(--dc)}
+.onb-set h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dc)}
+.onb-set .chips{gap:6px}.onb-set .chip{padding:7px 12px}
+.onb-set .eur{display:flex;align-items:center;gap:10px}.onb-set .eur .inp{max-width:140px;font-size:17px;font-weight:600}
+.onb-set small{display:block;color:var(--mut);font-size:12px;margin-top:6px}
 .streak-box{margin-top:auto;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .streak-box .fl{font-size:22px}.streak-box b{display:block;font-size:15px}.streak-box span{font-size:12px;color:var(--mut)}
 .today{width:100%;max-width:640px;margin-top:6px}
@@ -1578,7 +1591,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.10 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.11 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2409,7 +2422,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.10</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.11</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
@@ -2866,20 +2879,51 @@ function habitModal() {
 }
 function celebrate(g, was) { if (pct(g) === 100 && was < 100) toast('🏆 Objectif atteint ! Énorme !'); }
 
+const ONB_HABITS = [['Séance de sport', '💪'], ['Lire 20 minutes', '📚'], ['Coucher avant 23h', '🌙'], ['Méditation 10 min', '🧘'], ['Aucune dépense inutile', '🛡️'], ['Boire 1,5 L d’eau', '💧'], ['Marcher 8 000 pas', '🚶'], ['Pas d’écran au lit', '📵']];
 function onboarding() {
-  const o = document.createElement('div'); o.className = 'overlay';
-  o.innerHTML = `<div class="modal onb"><div class="big-logo">${ic('bolt')}</div><h2>Bienvenue sur Boost</h2>
-    <p>Ton argent, ton sport, tes objectifs et tes habitudes au même endroit. Chaque jour compte, et tu gagnes de l'XP en avançant.</p>
-    <div class="feat"><span>💰 Finances</span><span>🏃 Sport</span><span>🎯 Objectifs</span><span>🔥 Habitudes</span></div>
-    <div class="field" style="text-align:left"><label>Comment tu t'appelles ?</label><input class="inp" id="onb-name" placeholder="Ton prénom" autocomplete="given-name"></div>
-    <div class="acts2"><button class="btn btn-p" data-onb="fresh">Commencer à zéro</button><button class="btn btn-g" data-onb="demo">Explorer avec des exemples</button></div>
-    <p class="dim" style="font-size:12px;margin:14px 0 0">🔒 Tes données restent sur cet appareil.</p></div>`;
-  document.body.appendChild(o);
-  o.addEventListener('click', e => {
-    const b = e.target.closest('[data-onb]'); if (!b) return;
-    const name = $('#onb-name').value.trim();
-    if (b.dataset.onb === 'fresh') S = fresh(name); else { S = demo(); S.name = name || 'toi'; }
+  const o = document.createElement('div'); o.className = 'overlay'; document.body.appendChild(o);
+  const B0 = Object.values(DEFAULT_BUDGETS).reduce((a, v) => a + v, 0);
+  const OB = { step: 1, name: '', budget: B0, sport: 3, sleep: 7, habits: [0, 1, 2] };
+  const chip = (attr, v, on, label) => `<button type="button" class="chip ${on ? 'on' : ''}" ${attr}="${v}">${label}</button>`;
+  const draw = () => {
+    if (OB.step === 1) o.innerHTML = `<div class="modal onb" role="dialog" aria-label="Bienvenue sur Boost"><div class="big-logo four">${ic('bolt')}</div><h2>Bienvenue sur Boost</h2>
+      <p>Ta vie en quatre couleurs. Chaque jour, un seul score te dit où tu en es, et chaque petit pas te rapporte de l’XP.</p>
+      <div class="doms"><span class="dom-money"><i></i>Argent</span><span class="dom-sport"><i></i>Sport</span><span class="dom-sleep"><i></i>Sommeil</span><span class="dom-habit"><i></i>Habitudes</span></div>
+      <div class="field" style="text-align:left"><label for="onb-name">Comment tu t’appelles ?</label><input class="inp" id="onb-name" placeholder="Ton prénom" autocomplete="given-name" value="${esc(OB.name)}"></div>
+      <div class="acts2"><button class="btn btn-p" data-onb="next">Commencer</button><button class="btn btn-g" data-onb="demo">Explorer avec des exemples</button></div>
+      <p class="dim" style="font-size:12px;margin:14px 0 0">🔒 Tes données restent sur cet appareil.</p></div>`;
+    else o.innerHTML = `<div class="modal onb" role="dialog" aria-label="Tes repères"><p class="step">Étape 2 sur 2</p><h2>Tes repères</h2>
+      <p style="margin-bottom:12px">Ils servent à calculer ton score du jour. Tu pourras tout changer dans les Réglages.</p>
+      <div class="onb-set dacc dom-money"><h3>Argent</h3><div class="eur"><input class="inp num" id="onb-budget" type="number" inputmode="numeric" min="0" step="10" value="${OB.budget}" aria-label="Budget du mois en euros"><span>€ par mois</span></div><small>Ce que tu prévois de dépenser, loyer compris, hors épargne.</small></div>
+      <div class="onb-set dacc dom-sport"><h3>Sport</h3><div class="chips">${[1, 2, 3, 4, 5, 6].map(n => chip('data-ob-sport', n, OB.sport === n, n)).join('')}</div><small>séances par semaine</small></div>
+      <div class="onb-set dacc dom-sleep"><h3>Sommeil</h3><div class="chips">${[6, 7, 7.5, 8, 9].map(n => chip('data-ob-sleep', n, OB.sleep === n, fh(n))).join('')}</div><small>par nuit</small></div>
+      <div class="onb-set dacc dom-habit"><h3>Habitudes</h3><div class="chips">${ONB_HABITS.map(([n, e], i) => chip('data-ob-habit', i, OB.habits.includes(i), e + ' ' + n)).join('')}</div><small>${OB.habits.length ? `${OB.habits.length} choisie${OB.habits.length > 1 ? 's' : ''}. Commence petit : 2 ou 3 suffisent.` : 'Choisis-en au moins une.'}</small></div>
+      <div class="acts2" style="margin-top:14px"><button class="btn btn-p" data-onb="fresh" ${OB.habits.length ? '' : 'disabled'}>C’est parti</button><button class="link" data-onb="back" style="font-size:14px;margin-top:6px">← Retour</button></div></div>`;
+  };
+  const finish = demo_ => {
+    const name = OB.name;
+    if (demo_) { S = demo(); S.name = name || 'toi'; }
+    else {
+      S = fresh(name); const k = Math.max(0, OB.budget) / B0;
+      S.budgets = Object.fromEntries(Object.entries(DEFAULT_BUDGETS).map(([c, v]) => [c, Math.round(v * k / 5) * 5]));
+      S.sportTarget = OB.sport; S.sleepTarget = OB.sleep;
+      S.habits = OB.habits.map(i => ({ id: uid(), name: ONB_HABITS[i][0], em: ONB_HABITS[i][1], log: {} }));
+    }
     FIRST_PENDING = false; save(); view = 'dashboard'; render(); o.remove(); toast(`🚀 C'est parti${name ? ', ' + name : ''} !`);
+  };
+  draw(); setTimeout(() => $('#onb-name')?.focus(), 300);
+  o.addEventListener('input', e => { if (e.target.id === 'onb-name') OB.name = e.target.value.trim(); if (e.target.id === 'onb-budget') OB.budget = Math.round(+e.target.value || 0); });
+  o.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'onb-name') { OB.step = 2; draw(); } });
+  o.addEventListener('click', e => {
+    const t = e.target.closest('[data-ob-sport],[data-ob-sleep],[data-ob-habit],[data-onb]'); if (!t) return;
+    if (t.dataset.obSport) { OB.sport = +t.dataset.obSport; return draw(); }
+    if (t.dataset.obSleep) { OB.sleep = +t.dataset.obSleep; return draw(); }
+    if (t.dataset.obHabit) { const i = +t.dataset.obHabit; OB.habits = OB.habits.includes(i) ? OB.habits.filter(x => x !== i) : [...OB.habits, i].sort((a, b) => a - b); return draw(); }
+    const a = t.dataset.onb;
+    if (a === 'next') { OB.step = 2; draw(); }
+    if (a === 'back') { OB.step = 1; draw(); }
+    if (a === 'demo') finish(true);
+    if (a === 'fresh') finish(false);
   });
 }
 
