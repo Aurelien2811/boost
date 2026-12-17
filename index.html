@@ -1526,7 +1526,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.1 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.2 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1602,6 +1602,29 @@ async function firstLink() {
   } else { SY.base = undefined; SY.rev = null; sySave(); }
   await syncNow(); toast('☁️ Synchronisation activée');
 }
+function deleteAccountModal() {
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<form class="modal" style="max-width:440px"><h2>Supprimer ton compte ?</h2>
+    <p style="margin-bottom:14px">C’est définitif. Ton compte <b>${esc(SY.email || '')}</b> et la copie de tes données sur le serveur seront effacés. Tes autres appareils ne seront plus synchronisés.</p>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:20px;cursor:pointer"><input type="checkbox" name="local" style="margin-top:3px;width:18px;height:18px;flex:none">
+      <span>Effacer aussi les données de cet appareil<br><span class="mut" style="font-size:13px">Sinon, elles restent ici et tu peux continuer à utiliser Boost sans compte.</span></span></label>
+    <div class="acts"><button type="button" class="btn btn-g" data-close>Annuler</button><button class="btn btn-d" type="submit">Supprimer mon compte</button></div></form>`;
+  document.body.appendChild(o);
+  const f = o.querySelector('form'), btn = f.querySelector('[type=submit]');
+  o.addEventListener('click', e => { if (!btn.disabled && (e.target === o || e.target.hasAttribute('data-close'))) o.remove(); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); btn.disabled = true; btn.textContent = 'Suppression…';
+    try { await sbFetch('/rest/v1/rpc/delete_my_account', { method: 'POST', body: '{}' }); }
+    catch (er) { btn.disabled = false; btn.textContent = 'Supprimer mon compte'; toast('⚠️ ' + er.message); return; }
+    const wipeLocal = f.local.checked;
+    SY = {}; sySave(); AC.step = 'email'; AC.err = '';
+    if (wipeLocal) {
+      try { (await DBP)?.close(); } catch { } DBP = null; try { indexedDB.deleteDatabase('boost-db'); } catch { }
+      S = { name: 'toi', tx: [], goals: [], habits: [], workouts: [], recurring: [] }; migrate(); save();
+    }
+    o.remove(); render(); toast(wipeLocal ? '🗑️ Compte et données effacés' : '🗑️ Compte supprimé. Tes données restent sur cet appareil.');
+  });
+}
 function signOut(silent) { const email = SY.email; SY = { email }; sySave(); AC.step = 'email'; if (!silent) { toast('Déconnecté. Tes données restent sur cet appareil.'); render(false); } }
 const AC = { step: 'email', busy: false, err: '' };
 function syncUI() { const el = document.getElementById('sync-st'); if (el) el.innerHTML = syncStatus(); }
@@ -1611,7 +1634,9 @@ function accountCard() {
   if (signedIn()) return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div>
     <p style="margin:0 0 4px">Connecté : <b>${esc(SY.email || '')}</b></p><p id="sync-st" style="font-size:13.5px;margin:0 0 14px">${syncStatus()}</p>
     <p class="mut" style="font-size:13px;margin:0 0 14px">Tes données se synchronisent toutes seules entre tes appareils connectés à ce compte. Elles restent aussi sur cet appareil, utilisables hors-ligne.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="sy-now">🔄 Synchroniser</button><button class="btn btn-g" data-act="sy-out">Se déconnecter</button><button class="btn btn-g" data-act="sy-del" style="color:var(--bad)">Supprimer mes données du serveur</button></div></div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="sy-now">🔄 Synchroniser</button><button class="btn btn-g" data-act="sy-out">Se déconnecter</button></div>
+    <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px"><button class="link" data-act="sy-del" style="color:var(--bad);font-size:14px">Supprimer mon compte</button>
+    <p class="dim" style="font-size:12.5px;margin-top:4px">Efface ton compte, ton adresse e-mail et la copie de tes données sur le serveur.</p></div></div>`;
   return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div>
     <p class="mut" style="font-size:13.5px;margin:0 0 14px">Connecte-toi pour retrouver tes données sur ton iPhone et ton ordinateur, et ne plus jamais les perdre. Pas de mot de passe : tu reçois un code par e-mail.</p>
     ${AC.step === 'email' ? `<form id="sy-f1" class="row2" style="grid-template-columns:1fr auto;align-items:end"><div class="field" style="margin:0"><label>Ton e-mail</label><input class="inp" id="sy-email" type="email" required autocomplete="email" value="${esc(SY.email || '')}" placeholder="prenom@exemple.fr"></div><button class="btn btn-p" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Envoi…' : 'Recevoir un code'}</button></form>`
@@ -2183,7 +2208,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.1</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.2</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -2727,7 +2752,7 @@ document.addEventListener('click', e => {
     case 'sy-now': return syncNow(true);
     case 'sy-back': AC.step = 'email'; AC.err = ''; return render(false);
     case 'sy-out': if (confirm('Te déconnecter ? Tes données restent sur cet appareil, mais ne se synchroniseront plus.')) signOut(); return;
-    case 'sy-del': if (confirm('Supprimer la copie de tes données sur le serveur ?\n\nElles restent sur cet appareil. Tes autres appareils ne recevront plus de mises à jour.')) sbFetch(`/rest/v1/boost_data?user_id=eq.${SY.uid}`, { method: 'DELETE' }).then(() => { signOut(true); render(false); toast('🗑️ Données supprimées du serveur'); }).catch(er => toast('⚠️ ' + er.message)); return;
+    case 'sy-del': return deleteAccountModal();
     case 'start-hide': S.startHidden = true; save(); render(false); return toast('Tu retrouveras les premiers pas dans l’Aide');
     case 'start-do': { if (k.startsWith('go:')) return go(k.slice(3)); if (k.startsWith('help:')) { S.installSeen = true; save(); return openHelp(k.slice(5)); } const b = document.createElement('button'); b.dataset.act = k; document.body.appendChild(b); b.click(); b.remove(); return; }
     case 'help-go': if (k) FTAB = k; return go(v);

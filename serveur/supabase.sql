@@ -24,3 +24,22 @@ create table if not exists public.waitlist (
 );
 alter table public.waitlist enable row level security;
 create policy "s'inscrire" on public.waitlist for insert to anon, authenticated with check (true);
+
+-- Suppression du compte depuis l'appli (exigée par Apple) : efface les données ET le compte (adresse e-mail comprise).
+-- Seul l'utilisateur connecté peut supprimer son propre compte.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Non connecté';
+  end if;
+  delete from public.boost_data where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
