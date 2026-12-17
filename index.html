@@ -328,7 +328,7 @@ form.k-steps .only-num,form:not(.k-steps) .only-steps{display:none}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 /* ----- Saisie express ----- */
 .xmodal{max-width:470px}.xmodal.still{animation:none}#x-ov.still{animation:none}
-.amt-in{width:2ch;max-width:85%;background:transparent;border:0;outline:none;text-align:center;font-size:44px;font-weight:700;letter-spacing:-.03em;padding:4px 0;color:var(--txt)}
+.amt-in{width:2ch;max-width:85%;background:transparent;border:0;outline:none;text-align:center;font-family:var(--fn);font-size:64px;font-weight:700;letter-spacing:-.04em;line-height:1;padding:6px 0;color:var(--txt)}
 .amt-in::placeholder{color:var(--dim)}
 .amt-wrap{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:2px 0 14px;border-bottom:1px solid var(--line2)}
 .amt-wrap span{font-size:28px;font-weight:700;color:var(--mut)}
@@ -377,7 +377,7 @@ html.light .streak{color:#b45309}html.light .flag{color:#b45309}
 .blk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .blk:last-child{border-bottom:0}.blk .nm{flex:1;font-size:14px;font-weight:500}.blk.off .nm{color:var(--dim)}
 .blk .icon-btn{width:34px;height:34px}.blk .icon-btn:disabled{opacity:.2;pointer-events:none}
-.sub-h{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:4px 0 10px}
+.sub-h{font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 10px}
 .bk-status{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;margin-bottom:14px}
 .bk-status .em{font-size:24px}.bk-status b{display:block;font-size:14px}.bk-status span{font-size:12.5px;color:var(--mut)}
 .bk-status.ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25)}.bk-status.warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3)}
@@ -479,6 +479,9 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit}
 .segs{display:flex;gap:5px;margin:20px 0 18px}
 .segs i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--seg,var(--txt)) var(--f,0%),rgba(var(--fg),.1) var(--f,0%))}
 .segs i.on{--f:100%}.today.full{--seg:var(--ok)}
+.set-idx{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px calc(-1 * clamp(18px,4vw,44px)) 18px;padding:10px clamp(18px,4vw,44px);background:var(--glass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.set-idx::-webkit-scrollbar{display:none}.set-idx .chip{flex:none;color:var(--txt);background:var(--card)}
+.view .card{scroll-margin-top:calc(74px + env(safe-area-inset-top,0px))}
 .today.hero-s{max-width:none;margin:0 0 26px}
 .today.sm .today-h{flex-wrap:wrap;row-gap:10px}.today.sm .today-h p{max-width:none;padding-bottom:0}
 .today.sm .today-n b{font-size:clamp(56px,14vw,92px)}.today.sm .today-n i{font-size:clamp(22px,5vw,32px)}
@@ -504,7 +507,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit}
 @media (max-width:1050px){.kpis{grid-template-columns:repeat(2,1fr)}.g-2-1,.g-1-1,.g-3{grid-template-columns:1fr}}
 @media (max-width:820px){
   .app{grid-template-columns:minmax(0,1fr)}
-  html,body{overflow-x:hidden}
+  html,body{overflow-x:hidden}@supports (overflow:clip){html,body{overflow-x:clip}}
   main{min-width:0}
   .top>div{min-width:0}
   .lvl{min-width:0;flex:1}
@@ -519,7 +522,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit}
   .tx .icon-btn{opacity:1}
   .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 }
-@media (max-width:480px){.kpis>.kpi{padding:15px 16px}.kpis.k3>.kpi{padding:14px 12px}.kpis.k3 .val{font-size:22px}.kpis.k3 .lbl{font-size:12px}.kpis.k3 .delta{font-size:10.5px;padding:3px 6px;white-space:nowrap}.row2{grid-template-columns:1fr}}
+@media (max-width:480px){.row2.keep2{grid-template-columns:1fr 1fr;gap:10px}.keep2 .field{margin-bottom:8px}.kpis>.kpi{padding:15px 16px}.kpis.k3>.kpi{padding:14px 12px}.kpis.k3 .val{font-size:22px}.kpis.k3 .lbl{font-size:12px}.kpis.k3 .delta{font-size:10.5px;padding:3px 6px;white-space:nowrap}.row2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1523,7 +1526,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.9 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.0 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2180,7 +2183,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.9</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.0</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -2443,7 +2446,13 @@ function vHabits() {
 function bestStreak(h) { const ds = Object.keys(h.log).filter(d => h.log[d]).sort(); let best = 0, cur = 0, prev = null; ds.forEach(d => { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; }); return best; }
 
 /* ---------- Vue : Réglages ---------- */
+const SET_SHORT = { 'Compte': 'Compte', 'Ton': 'Accueil', 'Profil': 'Budgets', 'Tes': 'Données', 'Copies': 'Copies', 'Installer': 'Installer', 'Apple': 'Santé', 'Rappels': 'Rappels' };
 function vSettings() {
+  const h = vSettingsBody(), heads = [...h.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1].trim());
+  const chip = t => { const m = t.match(/^(\S+)\s+(\S+)/); return m ? `${m[1]} ${SET_SHORT[m[2]] || m[2]}` : t; };
+  return h.replace('</header>', `</header><nav class="set-idx" aria-label="Sections des réglages">${heads.map((t, i) => `<button class="chip" data-act="set-jump" data-k="${i}">${esc(chip(t))}</button>`).join('')}</nav>`);
+}
+function vSettingsBody() {
   return `
   <header class="top"><div><p class="eyebrow">Réglages</p><h1>Ton espace</h1></div><button class="btn btn-g" data-act="go" data-v="help">${ic('help')} Aide et guide</button></header>
   <section style="margin-bottom:16px">${accountCard()}</section>
@@ -2464,10 +2473,10 @@ function vSettings() {
   </section>
   <section class="grid g-1-1">
     <form class="card" data-form="settings">
-      <div class="card-h"><h3>Profil & budgets mensuels</h3></div>
+      <div class="card-h"><h3>💶 Profil & budgets mensuels</h3></div>
       <div class="row2"><div class="field"><label>Ton prénom</label><input class="inp" name="name" value="${esc(S.name)}"></div><div class="field"><label>Séances de sport / semaine</label><input class="inp num" type="number" min="1" max="14" name="sportTarget" value="${S.sportTarget}"></div></div>
       <div class="row2"><div class="field"><label>Objectif de sommeil (heures)</label><input class="inp num" type="number" min="5" max="10" step="0.5" name="sleepTarget" value="${S.sleepTarget}"></div><div></div></div>
-      <div class="row2">${Object.keys(CATS_OUT).map(c => `<div class="field"><label>${c} (€)</label><input class="inp num" type="number" min="0" step="10" name="b_${c}" value="${S.budgets[c] || ''}"></div>`).join('')}</div>
+      <div class="row2 keep2">${Object.keys(CATS_OUT).map(c => `<div class="field"><label>${CAT_EM[c] || ''} ${c}</label><input class="inp num" type="number" min="0" step="10" name="b_${c}" value="${S.budgets[c] || ''}"></div>`).join('')}</div>
       <button class="btn btn-p" type="submit">Enregistrer</button>
     </form>
     ${lockCard()}
@@ -2494,7 +2503,7 @@ function vSettings() {
       <div id="snaps"><p class="mut" style="font-size:13px">Chargement…</p></div>
     </div>
     <div class="card">
-      <div class="card-h"><h3>Tes données</h3></div>
+      <div class="card-h"><h3>🗂️ Tes données</h3></div>
       <p class="mut" style="font-size:14px;margin-bottom:16px">Tout est enregistré sur cet appareil, rien n'est envoyé sur internet.</p>
       <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
         ${Object.keys(S.catRules).length ? `<button class="btn btn-g" data-act="clear-rules">🧠 Oublier les catégories apprises (${Object.keys(S.catRules).length})</button>` : ''}
@@ -2703,6 +2712,7 @@ document.addEventListener('click', e => {
     case 'week': { const n = addDays(BW, +k); if (n <= weekStart(today())) BW = n; return render(false); }
     case 'ff': FF = k; return render(false);
     case 'ftab': FTAB = k; return render(false);
+    case 'set-jump': { const t = [...document.querySelectorAll('.view h3')][+k]; (t?.closest('.card') || t)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
     case 'wi-cat': WI.cat = k; return render(false);
     case 'wi-budget': S.budgets[k] = +v; save(); render(false); return toast(`💎 Budget ${k} : ${eur(+v)} / mois`);
     case 'recap': return openRecap();
