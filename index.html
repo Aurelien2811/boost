@@ -206,6 +206,8 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
 .only-m{display:none}
+#lock{position:fixed;inset:0;z-index:9999;background:#050506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#fff}
+#lock img{width:76px;height:76px;border-radius:18px}#lock b{font-size:20px;font-weight:700;letter-spacing:-.01em}#lock span{color:#8a8a93;font-size:14px;margin-top:-10px}
 input.inp[type=time],input.inp[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;display:block}
 /* ----- Abonnements ----- */
 .subs-tot{display:flex;gap:22px;flex-wrap:wrap;margin:-2px 0 12px}.subs-tot div span{display:block;font-size:12.5px;color:var(--mut)}.subs-tot div b{font-size:24px;font-weight:700;letter-spacing:-.02em}
@@ -885,6 +887,50 @@ function healthCard() {
 document.addEventListener('change', e => { const k = e.target.dataset?.hk; if (!k) return; S.health[k] = e.target.checked; save(); if (e.target.checked) healthSync(true); });
 if (HB) { document.addEventListener('visibilitychange', () => { if (!document.hidden) healthSync(); }); setTimeout(() => healthSync(), 2500); }
 
+/* ---------- Verrouillage Face ID (appli iPhone) ---------- */
+const BIO = NATIVE ? (window.Capacitor.Plugins?.BiometricBridge || window.Capacitor.registerPlugin?.('BiometricBridge')) : null;
+let LOCKED = false, BIOVERIF = false, HID_AT = 0, BIOTYPE = 'faceID', BIOOK = true;
+const bioName = () => ({ faceID: 'Face ID', touchID: 'Touch ID', opticID: 'Optic ID' })[BIOTYPE] || 'ton code';
+function lockCover(show) {
+  let o = document.getElementById('lock'); if (!show) return o?.remove();
+  if (o) return;
+  o = document.createElement('div'); o.id = 'lock';
+  o.innerHTML = `<img src="icons/icon-192.png" alt=""><b>Boost est verrouillé</b><span>Tes données sont protégées</span><button class="btn btn-p" id="lock-go">Déverrouiller avec ${bioName()}</button>`;
+  document.body.appendChild(o); o.querySelector('#lock-go').addEventListener('click', unlock);
+}
+async function unlock() {
+  if (BIOVERIF || !BIO) return; BIOVERIF = true;
+  try { const r = await BIO.verify({ reason: 'Déverrouiller Boost' }); if (r.ok) { LOCKED = false; lockCover(false); } }
+  catch { } finally { setTimeout(() => { BIOVERIF = false; }, 900); }
+}
+function lockNow() { LOCKED = true; lockCover(true); unlock(); }
+async function lockToggle(on) {
+  if (on) { const r = await BIO.verify({ reason: `Activer le verrouillage par ${bioName()}` }).catch(() => ({})); if (!r.ok) { render(false); return toast('Verrouillage non activé'); } }
+  S.lock = { ...(S.lock || {}), on, after: S.lock?.after ?? 0 }; save(); BIO.setPrivacy({ on }); render(false);
+  toast(on ? `🔒 Boost se verrouillera avec ${bioName()}` : '🔓 Verrouillage désactivé');
+}
+function lockCard() {
+  if (!BIO) return '';
+  const L = S.lock || {};
+  return `<div class="card"><div class="card-h"><h3>🔒 Verrouillage</h3></div>
+    ${BIOOK ? `<div class="rem"><label class="switch"><input type="checkbox" data-lock="on" ${L.on ? 'checked' : ''}><i></i></label><div class="txt"><b>Verrouiller avec ${bioName()}</b><span>Protège tes finances, ton sommeil et ton journal</span></div></div>
+    ${L.on ? `<div class="field" style="margin-top:10px"><label>Verrouiller</label><select class="inp" data-lock="after">${[[0, 'Dès que je quitte Boost'], [1, 'Après 1 minute'], [5, 'Après 5 minutes'], [15, 'Après 15 minutes']].map(([v, t]) => `<option value="${v}" ${(L.after || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+    <p class="dim" style="font-size:12px;margin-top:10px">Si ${bioName()} échoue, ton code iPhone permet toujours d’ouvrir Boost.</p>`
+    : `<p class="mut" style="font-size:13.5px">Active un code sur ton iPhone (Réglages → Face ID et code) pour pouvoir verrouiller Boost.</p>`}</div>`;
+}
+document.addEventListener('change', e => { const k = e.target.dataset?.lock; if (!k) return;
+  if (k === 'on') return lockToggle(e.target.checked);
+  S.lock.after = +e.target.value; save(); toast('⏱️ Délai de verrouillage enregistré'); });
+if (BIO && !DEMO) {
+  if (S.lock?.on) { LOCKED = true; lockCover(true); setTimeout(unlock, 500); }   // à l'ouverture
+  BIO.info().then(r => { BIOTYPE = r.type; BIOOK = r.available; const b = document.getElementById('lock-go'); if (b) b.textContent = `Déverrouiller avec ${bioName()}`; BIO.setPrivacy({ on: !!S.lock?.on }); }).catch(() => {});
+  document.addEventListener('visibilitychange', () => {
+    if (!S.lock?.on || BIOVERIF) return;
+    if (document.hidden) { HID_AT = Date.now(); if (!(S.lock.after > 0)) { LOCKED = true; lockCover(true); } }
+    else if (LOCKED || Date.now() - HID_AT >= (S.lock.after || 0) * 60e3) lockNow();
+  });
+}
+
 /* ---------- Rappels : export calendrier ---------- */
 function icsEscape(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
 function buildICS() {
@@ -1451,7 +1497,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.4 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.5 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2005,7 +2051,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.4</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.5</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -2281,6 +2327,7 @@ function vSettings() {
       <div class="row2">${Object.keys(CATS_OUT).map(c => `<div class="field"><label>${c} (€)</label><input class="inp num" type="number" min="0" step="10" name="b_${c}" value="${S.budgets[c] || ''}"></div>`).join('')}</div>
       <button class="btn btn-p" type="submit">Enregistrer</button>
     </form>
+    ${lockCard()}
     ${healthCard()}
     <div class="card">
       <div class="card-h"><h3>🔔 Rappels quotidiens</h3></div>
