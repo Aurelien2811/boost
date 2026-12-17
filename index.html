@@ -976,6 +976,7 @@ function nudges() {
   if (now.getDay() === 1 && !S.reviews[addDays(weekStart(t), -7)] && weekReport(addDays(weekStart(t), -7)).elapsed) out.push(['📊', 'Tu n’as pas fait le bilan de la semaine dernière', 'Il n’est pas trop tard : 2 minutes suffisent.', 'bilan-prev']);
   if (S.accounts.length && new Date().getDate() <= 7 && S.accounts.some(a => { const l = a.hist?.[a.hist.length - 1]; return !l || l[0] < curMonth() + '-01'; })) out.push(['🏦', 'Nouveau mois : mets à jour ton patrimoine', 'Note le solde de tes comptes pour suivre ta valeur nette.', 'patri']);
   { const rm = shiftMonth(curMonth(), -1); if (new Date().getDate() <= 7 && !(S.recapSeen || {})[rm] && hasMonthData(rm)) out.unshift(['🎬', `Ton récap de ${monthLabel(rm, 'long').split(' ')[0]} est prêt`, 'Ton mois en quelques chiffres, à partager si tu veux.', 'recap']); }
+  { const y = yearOfRecap(), d = new Date(); if ((d.getMonth() === 11 && d.getDate() >= 15 || d.getMonth() === 0 && d.getDate() <= 20) && !(S.yearSeen || {})[y] && yearStats(y)) out.unshift(['🎁', `Ton année ${y} est prête`, 'Argent, sport, sommeil, habitudes : ton année en quelques écrans.', 'year']); }
   if (backupDue()) out.unshift(['☁️', S.lastBackup ? `Dernière sauvegarde ${ago(S.lastBackup)}` : 'Mets tes données à l’abri', '1 tap pour sauvegarder dans iCloud. Si tu perds ton téléphone, tu ne perds rien.', 'backup']);
   return out.slice(0, 2);
 }
@@ -1477,7 +1478,7 @@ const HELP = [
   { id: 'sport', em: '🏃', t: 'Sport et sommeil', s: 'Séances, km, nuits, énergie', b: `<ul><li>Note tes séances (type, durée, distance, ressenti). Fixe ton objectif de séances par semaine dans Réglages.</li><li>Le <b>check-in du matin</b> calcule ta nuit à partir de tes heures de coucher et de lever.</li><li>Après quelques semaines, Boost te montre <b>l’effet de tes nuits</b> sur ton énergie, ton sport et tes dépenses.</li></ul>`, go: ['sport', 'Ouvrir Sport'] },
   { id: 'goals', em: '🎯', t: 'Objectifs, défis et badges', s: 'Ce qui te fait avancer', b: `<ul><li>Un <b>objectif</b> = une valeur actuelle, une cible, une échéance. Les boutons +/− le font avancer ; Boost estime la date où tu l’atteindras.</li><li>Les <b>défis</b> durent 7 à 30 jours (« 7 jours sans resto », « 3 séances cette semaine »…) et rapportent de l’XP. Jusqu’à 3 à la fois.</li><li>Les <b>badges</b> se débloquent tout seuls ; ceux à venir montrent ta progression.</li><li>L’<b>XP</b> vient de tout ce que tu fais : habitudes, séances, check-ins, bilans, défis.</li></ul>`, go: ['goals', 'Ouvrir Objectifs'] },
   { id: 'habits', em: '✅', t: 'Habitudes et séries', s: 'Petites actions, grands effets', b: `<ul><li>Coche une habitude chaque jour où tu la fais. Ta <b>série</b> 🔥 compte les jours d’affilée.</li><li>Le score du jour, sur l’Accueil, montre où tu en es.</li><li>Commence avec <b>2 ou 3 habitudes</b> seulement : mieux vaut tenir que viser trop.</li></ul>`, go: ['habits', 'Ouvrir Habitudes'] },
-  { id: 'bilan', em: '📊', t: 'Bilan de la semaine', s: 'Ta note, tes victoires, ta priorité', b: `<p>Chaque soir, note ta <b>victoire du jour</b> (carte de l’Accueil après 18 h, ou bouton +) : tu les retrouves dans le Bilan et dans ton journal. Chaque semaine reçoit une <b>note sur 100</b> (habitudes, sport, budget, sommeil). Réponds aux 3 questions (victoire, leçon, priorité) : +50 XP et un historique de tes progrès.</p>`, go: ['bilan', 'Ouvrir le Bilan'] },
+  { id: 'bilan', em: '📊', t: 'Bilan de la semaine', s: 'Ta note, tes victoires, ta priorité', b: `<p>Chaque soir, note ta <b>victoire du jour</b> (carte de l’Accueil après 18 h, ou bouton +) : tu les retrouves dans le Bilan et dans ton journal. En décembre, <b>🎁 Ton année</b> résume tes 12 mois (argent, sport, sommeil, habitudes, victoires) en quelques écrans à partager. Chaque semaine reçoit une <b>note sur 100</b> (habitudes, sport, budget, sommeil). Réponds aux 3 questions (victoire, leçon, priorité) : +50 XP et un historique de tes progrès.</p>`, go: ['bilan', 'Ouvrir le Bilan'] },
   { id: 'remind', em: '⏰', t: 'Rappels', s: 'Dans ton calendrier', b: `<p>Dans Réglages → <b>Rappels</b>, choisis tes heures puis touche « Ajouter à mon calendrier ». Ton iPhone t’enverra les rappels via l’app Calendrier, même Boost fermé.</p>`, go: ['settings', 'Ouvrir Réglages'] },
   { id: 'save', em: '🛡️', t: 'Sauvegarde et changement de téléphone', s: 'Ne jamais perdre tes données', b: `<ul><li>Tes données sont <b>uniquement sur cet appareil</b> : pas de compte, pas de serveur.</li><li>Boost garde des <b>copies automatiques</b> chaque jour sur l’appareil (Réglages → Copies automatiques).</li><li>Fais régulièrement une <b>sauvegarde iCloud</b> : Réglages → Sauvegarder → « Enregistrer dans Fichiers ». Boost te le rappelle.</li><li><b>Nouveau téléphone ?</b> Installe Boost, puis Réglages → « Restaurer depuis un fichier » et choisis ta dernière sauvegarde.</li></ul>`, go: ['settings', 'Ouvrir Réglages'] },
   { id: 'perso', em: '🎨', t: 'Personnaliser', s: 'Thème, couleur, Accueil', b: `<p>Dans Réglages : thème clair ou sombre, couleur d’accent, et l’ordre des blocs de l’Accueil (masque ceux qui ne te servent pas).</p>`, go: ['settings', 'Ouvrir Réglages'] },
@@ -1502,7 +1503,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.6 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v2.7 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1661,11 +1662,14 @@ function recapSlides(r) {
   return sl;
 }
 // Chiffres de la carte partageable : pas de montants en euros, seulement des pourcentages
-const recapFigs = r => [r.rate !== null && ['Épargne', r.rate + ' %'], r.wo && ['Séances de sport', r.wo], r.km && ['Kilomètres', fmt(r.km)], r.sleep && ['Sommeil moyen', fh(r.sleep)], r.checks && ['Habitudes cochées', r.checks], ['XP gagnés', '+' + fmt(r.xp)]].filter(Boolean).slice(0, 6);
+const recapFigs = r => [r.year && r.days && ['Jours avec Boost', r.days], r.rate !== null && ['Épargne', r.rate + ' %'], r.wo && ['Séances de sport', r.wo], r.km && ['Kilomètres', fmt(r.km)], r.sleep && ['Sommeil moyen', fh(r.sleep)], r.checks && ['Habitudes cochées', r.checks], ['XP gagnés', '+' + fmt(r.xp)]].filter(Boolean).slice(0, 6);
 let RC = null;
 function openRecap(m) {
   m ||= recapMonth(); S.recapSeen ??= {}; S.recapSeen[m] = true; save();
-  const r = monthStats(m), sl = recapSlides(r), o = document.createElement('div'); o.className = 'rc';
+  const r = monthStats(m); openStory(r, recapSlides(r));
+}
+function openStory(r, sl) {
+  const o = document.createElement('div'); o.className = 'rc';
   o.innerHTML = `<div class="rc-st"><div class="rc-bars">${sl.map(() => '<i><b></b></i>').join('')}</div><button class="rc-x" data-rc="close" aria-label="Fermer">×</button>
     ${sl.map(([g, h], i) => `<div class="rc-sl" style="--rbg:linear-gradient(160deg,${g})" ${i ? 'hidden' : ''}>${i < sl.length - 1 ? '<div class="rc-nav"><button data-rc="prev" aria-label="Précédent"></button><button data-rc="next" aria-label="Suivant"></button></div>' : ''}${h}</div>`).join('')}</div>`;
   document.body.appendChild(o); RC = { o, i: 0, n: sl.length, r, t: null };
@@ -1676,7 +1680,7 @@ function openRecap(m) {
   const key = e => { if (e.key === 'ArrowRight') showSl(RC.i + 1); else if (e.key === 'ArrowLeft') showSl(RC.i - 1); else if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   o.addEventListener('click', e => { const b = e.target.closest('[data-rc]'); if (!b) return; const a = b.dataset.rc;
-    if (a === 'next') showSl(RC.i + 1); else if (a === 'prev') showSl(RC.i - 1); else if (a === 'close') close(); else if (a === 'share') shareRecap(RC.r); });
+    if (a === 'next') showSl(RC.i + 1); else if (a === 'prev') showSl(RC.i - 1); else if (a === 'close') close(); else if (a === 'share') shareRecap(RC.r); else if (a === 'goal') { close(); go('goals'); goalModal(); } });
   showSl(0);
 }
 async function shareRecap(r) {
@@ -1685,17 +1689,79 @@ async function shareRecap(r) {
   const F = (w, s) => `${w} ${s}px Inter, -apple-system, "Segoe UI", sans-serif`;
   x.fillStyle = '#fff'; x.textBaseline = 'top';
   x.font = F(800, 44); x.fillText('⚡ Boost', 80, 80);
-  const ML = monthLabel(r.m, 'long'); x.globalAlpha = .8; x.font = F(600, 40); x.fillText(('Mon récap · ' + ML).toUpperCase(), 80, 200); x.globalAlpha = 1;
-  x.font = F(800, 96); const t1 = 'Le mois de', t2 = r.title[2] + ' ' + r.title[0];
+  const ML = r.year ? 'Mon année ' + r.year : 'Mon récap · ' + monthLabel(r.m, 'long'); x.globalAlpha = .8; x.font = F(600, 40); x.fillText(ML.toUpperCase(), 80, 200); x.globalAlpha = 1;
+  x.font = F(800, 96); const t1 = r.year ? 'L’année de' : 'Le mois de', t2 = r.title[2] + ' ' + r.title[0];
   x.fillText(t1, 80, 270); let fs = 96; while (x.measureText(t2).width > W - 160 && fs > 50) { fs -= 4; x.font = F(800, fs); } x.fillText(t2, 80, 380);
   const figs = recapFigs(r), cw = (W - 160 - 30) / 2, chh = 200;
   figs.forEach(([l, v], i) => { const cx = 80 + (i % 2) * (cw + 30), cy = 560 + Math.floor(i / 2) * (chh + 30);
     x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy, cw, chh, 32) : x.rect(cx, cy, cw, chh); x.fill();
     x.fillStyle = '#fff'; x.globalAlpha = .8; x.font = F(500, 34); x.fillText(l, cx + 36, cy + 36); x.globalAlpha = 1; x.font = F(800, 72); x.fillText(String(v), cx + 36, cy + 92); });
   x.globalAlpha = .75; x.font = F(500, 32); x.fillText('Ta vie, en mode jeu · aurelien2811.github.io/boost', 80, H - 100); x.globalAlpha = 1;
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), name = `recap-boost-${r.m}.png`, file = new File([blob], name, { type: 'image/png' });
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), name = `recap-boost-${r.year || r.m}.png`, file = new File([blob], name, { type: 'image/png' });
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon récap Boost' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image du récap téléchargée');
+}
+
+/* ---------- Ton année (bilan annuel façon « Wrapped ») ---------- */
+const yearOfRecap = () => { const d = new Date(); return d.getMonth() === 0 && d.getDate() <= 20 ? d.getFullYear() - 1 : d.getFullYear(); };
+function yearStats(y) {
+  const ms = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).filter(m => m <= curMonth() && hasMonthData(m));
+  if (!ms.length) return null;
+  const M = ms.map(monthStats), sum = k => M.reduce((a, r) => a + (r[k] || 0), 0), top = k => M.slice().sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9))[0];
+  const yTx = S.tx.filter(t => t.date.startsWith(y + '-')), cats = {}; yTx.filter(t => t.type === 'out' && FLEX_CATS(t.cat)).forEach(t => cats[t.cat] = (cats[t.cat] || 0) + t.amount);
+  const wo = S.workouts.filter(w => w.date.startsWith(y + '-')), types = {}; wo.forEach(w => types[w.type] = (types[w.type] || 0) + 1);
+  const ck = Object.entries(S.checkins).filter(([d]) => d.startsWith(y + '-')).sort(), ckM = ck.filter(([, c]) => !c.auto);
+  const days = span(`${y}-01-01`, y == today().slice(0, 4) ? today() : `${y}-12-31`);
+  let run = 0, bestRun = 0; days.forEach(d => { run = S.habits.some(h => h.log[d]) ? run + 1 : 0; bestRun = Math.max(bestRun, run); });
+  const topH = S.habits.map(h => [h, days.filter(d => h.log[d]).length]).sort((a, b) => b[1] - a[1])[0];
+  const active = days.filter(d => S.tx.some(t => t.date === d && !t.rec) || S.workouts.some(w => w.date === d) || S.checkins[d] || S.habits.some(h => h.log[d]) || S.journal?.[d]).length;
+  const js = Object.keys(S.journal || {}).filter(d => d.startsWith(y + '-') && S.journal[d].win).sort();
+  const acc = S.accounts.filter(a => a.hist?.length), first = acc.length ? acc.map(a => a.hist[0][0]).sort()[0] : null;
+  const nw0 = first ? netWorth(first > `${y}-01-01` ? first : `${y}-01-01`) : null, nw1 = first ? netWorth() : null;
+  const inc = sum('inc'), exp = sum('exp'), net = inc - exp, best = top('net'), sport = top('wo'), xpTop = top('xp');
+  const rM = M.filter(r => r.rate !== null);
+  const r = { year: String(y), m: ms[ms.length - 1], nM: ms.length, days: active, inc, exp, net, rate: inc ? Math.round(net / inc * 100) : null,
+    bestM: best?.net > 0 ? best : null, topCat: Object.entries(cats).sort((a, b) => b[1] - a[1])[0], zero: sum('zero'),
+    rate0: rM[0]?.rate ?? null, rate1: rM.length > 1 ? rM[rM.length - 1].rate : null, m0: rM[0]?.m, m1: rM[rM.length - 1]?.m,
+    wo: wo.length, min: wo.reduce((a, w) => a + (+w.duration || 0), 0), km: Math.round(wo.reduce((a, w) => a + (+w.distance || 0), 0) * 10) / 10,
+    fav: Object.entries(types).sort((a, b) => b[1] - a[1])[0], sportM: sport?.wo ? sport : null,
+    nCk: ck.length, sleep: ck.length ? avg(ck.map(([, c]) => c.sleep)) : null, energy: ckM.length ? avg(ckM.map(([, c]) => c.energy)) : null,
+    bestN: ck.slice().sort((a, b) => b[1].sleep - a[1].sleep)[0], good: ck.filter(([, c]) => c.sleep >= S.sleepTarget).length,
+    checks: sum('checks'), bestRun, topH: topH?.[1] ? topH : null, wins: js, won: M.flatMap(r => r.won), xp: sum('xp'), xpM: xpTop,
+    nw0, nw1 };
+  const sc = [['l’épargnant', r.rate !== null ? r.rate / 30 : 0, '🐷'], ['le sportif', r.wo / Math.max(20, S.sportTarget * 4.3 * r.nM), '🏃'], ['la régularité', r.checks / Math.max(1, S.habits.length * active) / .8, '🔥'], ['le dormeur', r.sleep ? (r.sleep / S.sleepTarget) * (r.nCk / Math.max(1, active)) : 0, '😴']].sort((a, b) => b[1] - a[1])[0];
+  r.title = sc[1] > .3 ? sc : ['les premiers pas', 0, '🌱'];
+  return r;
+}
+function yearSlides(r) {
+  const sl = [], ML = m => monthLabel(m, 'long').split(' ')[0], cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  sl.push(['#0f172a,#7c3aed', `<div class="rc-k rc-a">Ton année</div><div class="rc-t rc-a" style="font-size:clamp(64px,22vw,110px);line-height:.9;letter-spacing:-.05em">${r.year}</div>
+    <p class="rc-p rc-a">${r.days} jour${r.days > 1 ? 's' : ''} où tu as pris soin de ta vie avec Boost. Voici ce que ça donne.</p>`]);
+  if (r.inc || r.exp) sl.push(['#064e3b,#059669', `<div class="rc-k rc-a">Argent</div>${r.net > 0 ? `<div class="rc-big rc-a">${eur(r.net)}</div><div class="rc-t rc-a">mis de côté cette année${r.rate !== null ? ` · ${r.rate} %` : ''}</div>` : `<div class="rc-big rc-a">${eur(r.exp)}</div><div class="rc-t rc-a">dépensés</div>`}
+    <div class="rc-li rc-a">${r.bestM ? `<div><span>Ton meilleur mois</span><b>${cap(ML(r.bestM.m))} · +${eur(r.bestM.net)}</b></div>` : ''}${r.topCat ? `<div><span>Poste n°1</span><b>${CAT_EM[r.topCat[0]] || ''} ${r.topCat[0]} · ${eur(r.topCat[1])}</b></div>` : ''}<div><span>Jours sans dépense</span><b>${r.zero}</b></div>
+    ${r.nw0 !== null && Math.round(r.nw1 - r.nw0) ? `<div><span>Patrimoine</span><b>${r.nw1 >= r.nw0 ? '▲ +' : '▼ '}${eur(r.nw1 - r.nw0)}</b></div>` : ''}</div>`]);
+  if (r.rate0 !== null && r.rate1 !== null && r.rate1 !== r.rate0) sl.push(['#14532d,#65a30d', `<div class="rc-k rc-a">Ta progression</div><div class="rc-t rc-a">Ton taux d’épargne est passé de</div>
+    <div class="rc-big rc-a" style="font-size:clamp(52px,17vw,84px)">${r.rate0} % → ${r.rate1} %</div><p class="rc-p rc-a">De ${ML(r.m0)} à ${ML(r.m1)}. ${r.rate1 > r.rate0 ? 'Tu as appris à garder plus de ce que tu gagnes. 💪' : 'L’année prochaine, on remonte la pente ensemble.'}</p>`]);
+  if (r.wo) sl.push(['#7c2d12,#ea580c', `<div class="rc-k rc-a">Sport</div><div class="rc-big rc-a">${r.wo}</div><div class="rc-t rc-a">séances dans l’année</div>
+    <div class="rc-li rc-a"><div><span>Temps d’effort</span><b>${fh(r.min / 60)}</b></div>${r.km ? `<div><span>Distance</span><b>${fmt(r.km)} km</b></div>` : ''}${r.fav ? `<div><span>Ton sport n°1</span><b>${esc(r.fav[0])} · ${r.fav[1]} fois</b></div>` : ''}${r.sportM ? `<div><span>Ton mois le plus actif</span><b>${cap(ML(r.sportM.m))} · ${r.sportM.wo} séances</b></div>` : ''}</div>`]);
+  if (r.nCk) sl.push(['#1e1b4b,#4338ca', `<div class="rc-k rc-a">Sommeil</div><div class="rc-big rc-a">${fh(r.sleep)}</div><div class="rc-t rc-a">par nuit en moyenne</div>
+    <div class="rc-li rc-a"><div><span>Nuits suivies</span><b>${r.nCk}</b></div><div><span>Nuits ≥ ${fh(S.sleepTarget)}</span><b>${r.good}</b></div>${r.bestN ? `<div><span>Ta plus longue nuit</span><b>${fh(r.bestN[1].sleep)} · ${fdate(r.bestN[0])}</b></div>` : ''}${r.energy ? `<div><span>Énergie moyenne</span><b>${ENERGY[Math.round(r.energy) - 1] || ''} ${String(Math.round(r.energy * 10) / 10).replace('.', ',')}/5</b></div>` : ''}</div>`]);
+  if (r.checks) sl.push(['#713f12,#ca8a04', `<div class="rc-k rc-a">Habitudes</div><div class="rc-big rc-a">${fmt(r.checks)}</div><div class="rc-t rc-a">fois où tu as tenu parole</div>
+    <div class="rc-li rc-a"><div><span>Plus longue série</span><b>${r.bestRun} jours 🔥</b></div>${r.topH ? `<div><span>Ton habitude reine</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)} · ${r.topH[1]} j</b></div>` : ''}</div>`]);
+  if (r.wins.length) { const uniq = [], seen = new Set(); r.wins.forEach(d => { const k = S.journal[d].win.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); uniq.push(d); } });
+    const pick = [...new Set([uniq[0], uniq[Math.floor(uniq.length / 2)], uniq[uniq.length - 1]])];
+    sl.push(['#312e81,#7c3aed', `<div class="rc-k rc-a">Tes victoires</div><div class="rc-big rc-a">${r.wins.length}</div><div class="rc-t rc-a">victoire${r.wins.length > 1 ? 's' : ''} dans ton journal</div><div class="rc-li rc-a">${pick.map(d => `<div style="display:block"><span style="opacity:.7;font-size:13px">${fdate(d, { day: 'numeric', month: 'long' })}</span><br>${esc(S.journal[d].win)}</div>`).join('')}</div>`]); }
+  sl.push(['#0c4a6e,#0891b2', `<div class="rc-k rc-a">Progression</div><div class="rc-big rc-a">+${fmt(r.xp)}</div><div class="rc-t rc-a">XP gagnés</div>
+    <div class="rc-li rc-a">${r.won.length ? `<div><span>Défis réussis</span><b>${r.won.length} 🏆</b></div>` : ''}${r.xpM?.xp ? `<div><span>Ton mois le plus fort</span><b>${cap(ML(r.xpM.m))}</b></div>` : ''}<div><span>Niveau atteint</span><b>${level().l} · ${TITLES[Math.min(level().l - 1, TITLES.length - 1)]}</b></div></div>`]);
+  const nx = +r.year + 1;
+  sl.push(['#4c1d95,#be185d', `<div class="rc-k rc-a">${r.year}, c’était l’année de</div><div class="rc-t rc-a" style="font-size:clamp(40px,12vw,56px);line-height:1">${r.title[2]} ${r.title[0]}</div>
+    <div class="rc-card rc-a">${recapFigs(r).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="rc-end rc-a"><button style="background:#fff;color:#111" data-rc="share">Partager mon année</button><button style="background:rgba(255,255,255,.15);color:#fff" data-rc="goal">🎯 Mon objectif ${nx}</button><button style="background:rgba(255,255,255,.15);color:#fff" data-rc="close">Fermer</button></div>`]);
+  return sl;
+}
+function openYear(y) {
+  y ||= yearOfRecap(); const r = yearStats(y); if (!r) return toast('Pas encore assez de données pour ton année');
+  S.yearSeen ??= {}; S.yearSeen[y] = true; save(); openStory(r, yearSlides(r));
 }
 
 /* ---------- Journal : victoire du jour ---------- */
@@ -2094,7 +2160,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.6</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v2.7</div>`;
 }
 function render(anim = true) {
   migrate();
@@ -2105,7 +2171,7 @@ function render(anim = true) {
   $('#main').innerHTML = `<div class="${anim ? 'view' : ''}">${html}</div>`;
   if (view === 'settings') fillSnaps();
 }
-function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; try { history.replaceState(null, '', v === 'dashboard' ? location.pathname : '#' + v); } catch {} render(); scrollTo({ top: 0, behavior: 'smooth' }); }
+function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; try { history.replaceState(null, '', v === 'dashboard' ? location.pathname + location.search : '#' + v); } catch {} render(); scrollTo({ top: 0, behavior: 'smooth' }); }
 
 /* ---------- Vue : Accueil ---------- */
 function vDashboard() {
@@ -2174,7 +2240,7 @@ function vBilan() {
   const prevFocus = S.reviews[addDays(BW, -7)]?.focus;
   return `
   <header class="top">
-    <div><p class="eyebrow">Bilan</p><h1>${isCur ? 'Ta semaine' : 'Semaine passée'}</h1><button class="btn btn-g" data-act="recap" style="margin-top:12px;padding:9px 14px;font-size:13.5px">🎬 Récap de ${monthLabel(recapMonth(), 'long').split(' ')[0]}</button><p class="quote" style="font-style:normal">Du ${fdate(r.ws, { weekday: 'long', day: 'numeric', month: 'long' })} au ${fdate(r.we, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+    <div><p class="eyebrow">Bilan</p><h1>${isCur ? 'Ta semaine' : 'Semaine passée'}</h1><button class="btn btn-g" data-act="recap" style="margin-top:12px;padding:9px 14px;font-size:13.5px">🎬 Récap de ${monthLabel(recapMonth(), 'long').split(' ')[0]}</button> <button class="btn btn-g" data-act="year" style="margin-top:12px;padding:9px 14px;font-size:13.5px">🎁 Ton année ${yearOfRecap()}</button><p class="quote" style="font-style:normal">Du ${fdate(r.ws, { weekday: 'long', day: 'numeric', month: 'long' })} au ${fdate(r.we, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
     <div class="month-nav"><button class="icon-btn" data-act="week" data-k="-7">${ic('left')}</button><b style="text-transform:none">${isCur ? 'Cette semaine' : 'Sem. du ' + fdate(BW)}</b><button class="icon-btn" data-act="week" data-k="7" ${isCur ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
   </header>
   <div class="card" style="margin-bottom:16px"><div class="score-hero">${ring(r.score, 128, 'url(#rg)', 11)}
@@ -2607,6 +2673,7 @@ document.addEventListener('click', e => {
     case 'wi-cat': WI.cat = k; return render(false);
     case 'wi-budget': S.budgets[k] = +v; save(); render(false); return toast(`💎 Budget ${k} : ${eur(+v)} / mois`);
     case 'recap': return openRecap();
+    case 'year': return openYear();
     case 'hk-connect': return healthConnect();
     case 'hk-sync': return healthSync(true);
     case 'hk-seed': return HB.authorize().then(() => HB.seedDemo()).then(() => healthSync(true)).catch(err => toast(err.message));
@@ -2661,7 +2728,7 @@ document.addEventListener('click', e => {
     case 'imp-all': { const all = IMP.items.every(x => x.on); IMP.items.forEach(x => x.on = !all); return renderImport(); }
     case 'imp-do': return importDo();
     case 'clear-rules': if (confirm('Oublier toutes les catégories apprises lors des imports ?')) { S.catRules = {}; save(); render(false); toast('🧠 Catégories apprises oubliées'); } return;
-    case 'nudge': if (v === 'recap') return openRecap(shiftMonth(curMonth(), -1)); if (v === 'patri') { FTAB = 'patri'; return go('finances'); } if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
+    case 'nudge': if (v === 'recap') return openRecap(shiftMonth(curMonth(), -1)); if (v === 'year') return openYear(); if (v === 'patri') { FTAB = 'patri'; return go('finances'); } if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
     case 'backup': case 'export': return backupNow();
     case 'snap-restore': snapAll().then(all => { const x = (all || []).find(y => y.id === +id); if (x) restoreData(JSON.parse(x.data), `la copie du ${fdt(x.id)}`); }); return;
     case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).")) snapAdd('Avant données d’exemple').then(() => { const lb = S.lastBackup; S = demo(); S.lastBackup = lb; save(); render(); toast('✨ Données d\'exemple chargées'); }); return;
@@ -2718,7 +2785,7 @@ document.addEventListener('change', e => {
 
 $('.fab').innerHTML = ic('plus'); $('.fab').setAttribute('aria-label', 'Ajouter');
 render();
-if (!FIRST && location.hash === '#depense') { try { history.replaceState(null, '', location.pathname); } catch { } expressModal('out'); }
+if (!FIRST && location.hash === '#depense') { try { history.replaceState(null, '', location.pathname + location.search); } catch { } expressModal('out'); }
 if (FIRST) onboarding();
 else { autoSnap(); if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`); }
 
