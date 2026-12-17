@@ -639,7 +639,7 @@ const CATS_OUT = { Logement: '#e4e4e7', Courses: '#60a5fa', Transport: '#38bdf8'
 const CATS_IN = ['Salaire', 'Freelance', 'Autre revenu'];
 const AREAS = { sport: { label: 'Sport', color: 'var(--sport)', em: '🏃' }, pro: { label: 'Pro', color: 'var(--pro)', em: '🚀' }, finance: { label: 'Finance', color: 'var(--finance)', em: '💰' } };
 const WTYPES = { Course: '🏃', Muscu: '🏋️', Vélo: '🚴', Natation: '🏊', Marche: '🚶', 'Sport co': '⚽', Yoga: '🧘', Autre: '💪' };
-const FEELS = ['😫', '😕', '🙂', '😀', '🔥'];
+const FEELS = ['😫', '😕', '🙂', '😀', '🔥'], FEELS_T = ['Épuisant', 'Difficile', 'Correct', 'Bien', 'Au top'];
 const QUOTES = [
   "Petit pas chaque jour, grand chemin chaque année.",
   "La discipline, c'est choisir ce que tu veux le plus plutôt que ce que tu veux maintenant.",
@@ -1272,6 +1272,7 @@ function pace(g) {
 
 /* ---------- Sommeil & énergie ---------- */
 const ENERGY = ['🪫', '😴', '😐', '⚡', '🚀'], MOODS = ['😞', '😕', '🙂', '😀', '🤩'];
+const ENERGY_T = ['Vidé', 'Fatigué', 'Moyen', 'En forme', 'Plein d’énergie'], MOODS_T = ['Mauvaise', 'Bof', 'Correcte', 'Bonne', 'Excellente'];
 const fh = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
 const toMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
 const sleepHours = (bed, wake) => { let d = toMin(wake) - toMin(bed); if (d <= 0) d += 1440; return Math.round(d / 60 * 4) / 4; };
@@ -1334,9 +1335,9 @@ function checkinModal() {
     <div class="field"><label>Levé à</label><input class="inp num" name="wake" type="time" value="${wake}" required></div></div>
     <div class="sl-dur" id="sl-dur">Nuit de <b>${fh(c?.auto ? c.sleep : sleepHours(bed, wake))}</b></div>
     <div class="field"><label>Ton énergie ce matin</label></div>
-    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${ENERGY.map((e, i) => `<input type="radio" name="energy" value="${i + 1}" id="en${i}" ${(c?.energy || 3) === i + 1 ? 'checked' : ''}><label for="en${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
+    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${ENERGY.map((e, i) => `<input type="radio" name="energy" value="${i + 1}" aria-label="Énergie : ${ENERGY_T[i]}" id="en${i}" ${(c?.energy || 3) === i + 1 ? 'checked' : ''}><label for="en${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
     <div class="field"><label>Ton humeur</label></div>
-    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${MOODS.map((e, i) => `<input type="radio" name="mood" value="${i + 1}" id="mo${i}" ${(c?.mood || 3) === i + 1 ? 'checked' : ''}><label for="mo${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>`,
+    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${MOODS.map((e, i) => `<input type="radio" name="mood" value="${i + 1}" aria-label="Humeur : ${MOODS_T[i]}" id="mo${i}" ${(c?.mood || 3) === i + 1 ? 'checked' : ''}><label for="mo${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>`,
     f => { const hrs = sleepHours(f.bed, f.wake); if (hrs < 1 || hrs > 16) { toast('🤔 Vérifie tes heures : ça fait une nuit de ' + fh(hrs)); return false; } const first = !c || c.auto, same = c?.auto && f.bed === c.bed && f.wake === c.wake; S.checkins[today()] = { bed: f.bed, wake: f.wake, sleep: same ? c.sleep : sleepHours(f.bed, f.wake), energy: +f.energy, mood: +f.mood, ...(c?.src ? { src: c.src } : {}) };
       toast(first ? `😴 +5 XP · Nuit de ${fh(sleepHours(f.bed, f.wake))} notée` : '✏️ Check-in modifié'); }, 'dacc dom-sleep');
 }
@@ -1597,12 +1598,12 @@ function vHelp() {
   const q = norm(HQ.trim()), match = x => !q || norm(x).includes(q);
   const secs = HELP.filter(h => !(NATIVE && h.id === 'install') && match(h.t + ' ' + h.s + ' ' + h.b.replace(/<[^>]+>/g, ' '))), faqs = FAQ.filter(f => match(f[0] + ' ' + f[1]));
   return `<header class="top"><div><p class="eyebrow">Aide</p><h1>Comment utiliser Boost</h1></div></header>
-  <div class="help-search">${ic('search')}<input class="inp" id="help-q" type="search" placeholder="Rechercher : import, sauvegarde, défi…" value="${esc(HQ)}"></div>
+  <div class="help-search">${ic('search')}<input class="inp" id="help-q" type="search" aria-label="Rechercher dans l’aide" placeholder="Rechercher : import, sauvegarde, défi…" value="${esc(HQ)}"></div>
   ${!q ? startCard().replace('margin-bottom:16px', 'margin-bottom:6px') : ''}
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.17 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.18 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2180,7 +2181,7 @@ function drawExpress() {
     <div class="seg" style="margin-bottom:6px"><input type="radio" name="xt" id="xt-out" ${XS.type === 'out' ? 'checked' : ''}><label for="xt-out" data-xt="out">Dépense</label><input type="radio" name="xt" id="xt-in" ${XS.type === 'in' ? 'checked' : ''}><label for="xt-in" data-xt="in">Revenu</label></div>
     <div class="amt-wrap"><input class="amt-in num" id="x-amt" inputmode="decimal" placeholder="0" value="${esc(XS.amount)}" aria-label="Montant"><span>€</span></div>
     ${fr.length ? `<div class="sub-h">Fréquents</div><div class="freq">${fr.map((f, i) => `<button type="button" data-xf="${i}" class="${XS.label === f.label && XS.cat === f.cat ? 'on' : ''}">${CAT_EM[f.cat] || '•'} <b>${esc(f.label)}</b> <span class="num">${eur(f.amount, f.amount % 1 ? 2 : 0)}</span></button>`).join('')}</div>` : ''}
-    <input class="inp" id="x-label" placeholder="${XS.type === 'in' ? 'Libellé (ex. Salaire)' : 'Libellé (ex. Boulangerie)'}" value="${esc(XS.label)}" style="margin-bottom:12px" enterkeyhint="done">
+    <input class="inp" id="x-label" aria-label="Libellé" placeholder="${XS.type === 'in' ? 'Libellé (ex. Salaire)' : 'Libellé (ex. Boulangerie)'}" value="${esc(XS.label)}" style="margin-bottom:12px" enterkeyhint="done">
     <div class="cats">${cats.map(c => `<button type="button" data-xc="${esc(c)}" class="${XS.cat === c ? 'on' : ''}"><i>${CAT_EM[c] || '•'}</i>${c}</button>`).join('')}</div>
     <div class="when"><button type="button" class="chip ${XS.date === today() ? 'on' : ''}" data-xd="${today()}">Aujourd'hui</button><button type="button" class="chip ${XS.date === y ? 'on' : ''}" data-xd="${y}">Hier</button><input class="inp" type="date" id="x-date" value="${XS.date}" aria-label="Autre date"></div>
     <div class="x-acts"><button type="button" class="btn btn-g" data-xs="again">+ Ajouter et continuer</button><button class="btn btn-p" type="submit">Ajouter</button></div>
@@ -2433,9 +2434,22 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.17</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.18</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
+// Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
+let A11Y_N = 0;
+function a11y(root = document) {
+  root.querySelectorAll('.field').forEach(f => { const l = f.querySelector(':scope > label'); if (!l || l.htmlFor) return;
+    const c = f.querySelector('input:not([type=radio]):not([type=checkbox]):not([type=hidden]), select, textarea'); if (!c) return;
+    if (!c.id) c.id = 'fld' + (++A11Y_N); l.htmlFor = c.id; });
+  // Interrupteurs et cases sans texte : ils prennent le titre de leur ligne
+  root.querySelectorAll('input[type=checkbox]:not([aria-label])').forEach(c => { if ((c.closest('label')?.textContent || '').trim()) return;
+    const row = c.closest('.rem, .irow, .blk'), t = (row?.querySelector('.txt b, .nm, b')?.textContent || row?.textContent || '').trim().split('\n')[0];
+    if (t) c.setAttribute('aria-label', (row?.classList.contains('blk') ? 'Afficher : ' : '') + t.slice(0, 80)); });
+  // Boutons Monter / Descendre des blocs de l'Accueil : on précise lequel
+  root.querySelectorAll('.blk [data-act=dash-move]').forEach(b => { const n = b.closest('.blk').querySelector('.nm')?.textContent; if (n) b.setAttribute('aria-label', `${+b.dataset.k < 0 ? 'Monter' : 'Descendre'} « ${n} »`); });
+}
 function render(anim = true) {
   migrate();
   applyTheme();
@@ -2444,6 +2458,7 @@ function render(anim = true) {
   const html = { dashboard: vDashboard, bilan: vBilan, finances: vFinances, sport: vSport, goals: vGoals, habits: vHabits, settings: vSettings, help: vHelp }[view]();
   $('#main').innerHTML = `<div class="vw ${VIEW_DOM[view] || ''} ${anim ? 'view' : ''}">${html}</div>`;
   if (view === 'settings') fillSnaps();
+  a11y($('#main'));
 }
 function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; try { history.replaceState(null, '', v === 'dashboard' ? location.pathname + location.search : '#' + v); } catch {} render(); scrollTo({ top: 0, behavior: 'smooth' }); }
 
@@ -2534,7 +2549,7 @@ function vBilan() {
   return `
   <header class="top">
     <div><p class="eyebrow">Bilan</p><h1>${isCur ? 'Ta semaine' : 'Semaine passée'}</h1><button class="btn btn-g" data-act="recap" style="margin-top:12px;padding:9px 14px;font-size:13.5px">🎬 Récap de ${monthLabel(recapMonth(), 'long').split(' ')[0]}</button> <button class="btn btn-g" data-act="year" style="margin-top:12px;padding:9px 14px;font-size:13.5px">🎁 Ton année ${yearOfRecap()}</button><p class="quote" style="font-style:normal">Du ${fdate(r.ws, { weekday: 'long', day: 'numeric', month: 'long' })} au ${fdate(r.we, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
-    <div class="month-nav"><button class="icon-btn" data-act="week" data-k="-7" ${BW <= weekStart(r.ST) ? 'disabled style="opacity:.3"' : ''}>${ic('left')}</button><b style="text-transform:none">${isCur ? 'Cette semaine' : 'Sem. du ' + fdate(BW)}</b><button class="icon-btn" data-act="week" data-k="7" ${isCur ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
+    <div class="month-nav"><button class="icon-btn" aria-label="Semaine précédente" data-act="week" data-k="-7" ${BW <= weekStart(r.ST) ? 'disabled style="opacity:.3"' : ''}>${ic('left')}</button><b style="text-transform:none">${isCur ? 'Cette semaine' : 'Sem. du ' + fdate(BW)}</b><button class="icon-btn" aria-label="Semaine suivante" data-act="week" data-k="7" ${isCur ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
   </header>
   <div class="card" style="margin-bottom:16px"><div class="score-hero"><div class="today-n"><b>${r.score}</b><i>/100</i></div>
     <div style="flex:1;min-width:220px"><div class="mut" style="font-size:13px">Score de la semaine</div><div class="grade">${e} ${g}</div>
@@ -2584,7 +2599,7 @@ function vBudget() {
   <header class="top">
     <div><p class="eyebrow">Finances</p><h1>Ton argent</h1></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <div class="month-nav"><button class="icon-btn" data-act="month" data-k="-1">${ic('left')}</button><b>${monthLabel(FM, 'long')}</b><button class="icon-btn" data-act="month" data-k="1">${ic('right')}</button></div>
+      <div class="month-nav"><button class="icon-btn" aria-label="Mois précédent" data-act="month" data-k="-1">${ic('left')}</button><b>${monthLabel(FM, 'long')}</b><button class="icon-btn" aria-label="Mois suivant" data-act="month" data-k="1">${ic('right')}</button></div>
       <button class="btn btn-g" data-act="import-open">📥 Importer un relevé</button>
       <button class="btn btn-p" data-act="add-tx">${ic('plus')} Ajouter</button>
     </div>
@@ -2707,7 +2722,7 @@ function vHabits() {
   </section>
   <div class="card"><div class="card-h"><h3>14 derniers jours</h3><span class="mut" style="font-size:13px">Clique une case pour cocher</span></div>
     <div class="scroll-x"><table class="htable"><tr><th></th>${days.map(d => `<th>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}<br>${+d.slice(8)}</th>`).join('')}<th></th></tr>
-    ${S.habits.map(h => `<tr><td>${h.em || '✅'} ${esc(h.name)}</td>${days.map(d => `<td><button class="cell ${h.log[d] ? 'on' : ''} ${d === today() ? 'today' : ''}" data-act="hab-toggle" data-id="${h.id}" data-d="${d}" title="${d}"></button></td>`).join('')}<td><button class="icon-btn" data-act="del-habit" data-id="${h.id}" title="Supprimer">${ic('x')}</button></td></tr>`).join('')}
+    ${S.habits.map(h => `<tr><td>${h.em || '✅'} ${esc(h.name)}</td>${days.map(d => `<td><button class="cell ${h.log[d] ? 'on' : ''} ${d === today() ? 'today' : ''}" data-act="hab-toggle" data-id="${h.id}" data-d="${d}" title="${d}" aria-pressed="${!!h.log[d]}" aria-label="${esc(h.name)}, ${fdate(d, { weekday: 'long', day: 'numeric', month: 'long' })}"></button></td>`).join('')}<td><button class="icon-btn" data-act="del-habit" data-id="${h.id}" title="Supprimer">${ic('x')}</button></td></tr>`).join('')}
     </table></div></div>`;
 }
 function bestStreak(h) { const ds = Object.keys(h.log).filter(d => h.log[d]).sort(); let best = 0, cur = 0, prev = null; ds.forEach(d => { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; }); return best; }
@@ -2751,9 +2766,9 @@ function vSettingsBody() {
     ${healthCard()}
     <div class="card">
       <div class="card-h"><h3>🔔 Rappels quotidiens</h3></div>
-      ${S.reminders.map(r => `<div class="rem"><label class="switch"><input type="checkbox" data-rem="${r.id}" data-f="on" ${r.on ? 'checked' : ''}><i></i></label>
+      ${S.reminders.map(r => `<div class="rem"><label class="switch"><input type="checkbox" data-rem="${r.id}" data-f="on" ${r.on ? 'checked' : ''} aria-label="Rappel ${REM_LABEL[r.id] || r.id} activé"><i></i></label>
         <div class="txt"><b>${REM_LABEL[r.id] || r.id}${r.freq === 'weekly' ? ' · dimanche' : ' · tous les jours'}</b><span>${esc(r.title.replace('Boost : ', ''))}</span></div>
-        <input class="inp num" type="time" value="${r.time}" data-rem="${r.id}" data-f="time"></div>`).join('')}
+        <input class="inp num" type="time" value="${r.time}" data-rem="${r.id}" data-f="time" aria-label="Heure du rappel ${REM_LABEL[r.id] || r.id}"></div>`).join('')}
       ${NATIVE ? `<p class="mut" style="font-size:13px;margin-top:12px">${NPERM === 'granted' ? '✅ Notifications activées. Boost ne te rappelle que ce que tu n’as pas encore fait.' : NPERM === 'denied' ? '🔕 Notifications refusées : active-les dans Réglages iPhone → Boost → Notifications.' : '🔔 Boost te demandera l’autorisation d’envoyer des notifications.'}</p><button class="btn btn-g" data-act="notif-test" style="margin-top:8px">Tester une notification</button>` : `<button class="btn btn-p" data-act="cal-export" style="margin-top:14px;width:100%;justify-content:center">📅 Ajouter à mon Calendrier iPhone</button>
       <ol class="steps"><li>Touche le bouton, puis <b>« Ajouter tout »</b>.</li><li>Choisis un calendrier (idéalement un calendrier « Boost » créé pour ça).</li><li>Tu recevras une alerte à chaque rappel. La toucher ouvre le bon écran de Boost.</li></ol>
       <p class="dim" style="font-size:12px;margin-top:10px">Si tu changes les heures, supprime d'abord les anciens rappels de ton calendrier, puis ajoute à nouveau.</p>`}
@@ -2789,7 +2804,7 @@ function vSettingsBody() {
 function modal(title, body, onSubmit, cls = '') {
   const o = document.createElement('div'); o.className = 'overlay';
   o.innerHTML = `<form class="modal ${cls}"><h2>${title}</h2>${body}<div class="acts"><button type="button" class="btn btn-g" data-close>Annuler</button><button class="btn btn-p" type="submit">Enregistrer</button></div></form>`;
-  document.body.appendChild(o);
+  document.body.appendChild(o); a11y(o);
   const close = () => o.remove();
   o.addEventListener('click', e => { if (e.target === o || e.target.hasAttribute('data-close')) close(); });
   o.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (onSubmit(Object.fromEntries(new FormData(e.target))) !== false) { close(); save(); render(false); } });
@@ -2840,7 +2855,7 @@ function workoutModal() {
     <div class="row2">
     <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.01" placeholder="—" inputmode="decimal"></div><div></div></div>
     <div class="field"><label>Ressenti</label></div>
-    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" id="f${i}" ${i === 3 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
+    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" aria-label="Ressenti : ${FEELS_T[i]}" id="f${i}" ${i === 3 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
     <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m"></div>`,
     f => {
       const w = { id: uid(), type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() };
@@ -3025,14 +3040,14 @@ function renderImport() {
   const out = sel.filter(x => x.type === 'out').reduce((a, x) => a - x.amount, 0), inc = sel.filter(x => x.type === 'in').reduce((a, x) => a + x.amount, 0);
   const dates = it.map(x => x.date).sort();
   const colName = i => { const h = IMP.det.header?.[i]; const ex = IMP.det.data[0]?.[i]; return (h ? h : 'Colonne ' + (i + 1)) + (ex ? ' (' + String(ex).slice(0, 14) + ')' : ''); };
-  const mapSel = (f, l) => `<div><label>${l}</label><select data-imp-map="${f}"><option value="-1">—</option>${[...Array(IMP.det.cols).keys()].map(i => `<option value="${i}" ${IMP.map[f] === i ? 'selected' : ''}>${esc(colName(i))}</option>`).join('')}</select></div>`;
+  const mapSel = (f, l) => `<div><label>${l}</label><select data-imp-map="${f}" aria-label="${l}"><option value="-1">—</option>${[...Array(IMP.det.cols).keys()].map(i => `<option value="${i}" ${IMP.map[f] === i ? 'selected' : ''}>${esc(colName(i))}</option>`).join('')}</select></div>`;
   const opts = (type, cur) => (type === 'in' ? CATS_IN : Object.keys(CATS_OUT)).map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
   ov.innerHTML = `<div class="modal imp-modal"><h2>📥 ${esc(IMP.name)}</h2>
     <div class="pills" style="margin:-8px 0 14px"><span class="pill"><b>${it.length}</b> opérations</span><span class="pill"><b>${sel.length}</b> sélectionnées</span>${it.filter(x => x.flag === 'DÉJÀ DANS BOOST').length ? `<span class="pill"><b>${it.filter(x => x.flag === 'DÉJÀ DANS BOOST').length}</b> déjà présentes</span>` : ''}${dates.length ? `<span class="pill">du ${fdate(dates[0])} au ${fdate(dates[dates.length - 1])}</span>` : ''}</div>
     ${IMP.kind === 'csv' ? `<details ${it.length ? '' : 'open'} style="margin-bottom:12px"><summary class="mut" style="font-size:13px;cursor:pointer;margin-bottom:10px">Colonnes détectées (modifiables)</summary><div class="map-row">${mapSel('date', 'Date')}${mapSel('label', 'Libellé')}${mapSel('amount', 'Montant')}${mapSel('debit', 'Débit')}${mapSel('credit', 'Crédit')}</div></details>` : ''}
     ${it.length ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="link" style="white-space:nowrap" data-act="imp-all">${sel.length === it.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button><span class="dim" style="font-size:12px">Change une catégorie : Boost s'en souviendra</span></div>
-    <div class="ilist">${it.map((x, k) => `<div class="irow ${x.on ? '' : 'off'}"><input type="checkbox" data-imp-on="${k}" ${x.on ? 'checked' : ''}>
-      <div class="info"><b title="${esc(x.raw)}">${esc(x.label)}</b><div class="meta"><span>${fdate(x.date)}</span><select data-imp-cat="${k}">${opts(x.type, x.cat)}</select>${x.flag ? `<span class="flag">${x.flag}</span>` : ''}</div></div>
+    <div class="ilist">${it.map((x, k) => `<div class="irow ${x.on ? '' : 'off'}"><input type="checkbox" data-imp-on="${k}" ${x.on ? 'checked' : ''} aria-label="Importer ${esc(x.label)}, ${eur(Math.abs(x.amount), 2)}">
+      <div class="info"><b title="${esc(x.raw)}">${esc(x.label)}</b><div class="meta"><span>${fdate(x.date)}</span><select data-imp-cat="${k}" aria-label="Catégorie de ${esc(x.label)}">${opts(x.type, x.cat)}</select>${x.flag ? `<span class="flag">${x.flag}</span>` : ''}</div></div>
       <div class="amt num ${x.type}">${x.type === 'in' ? '+' : '−'}${eur(Math.abs(x.amount), 2)}</div></div>`).join('')}</div>`
     : `<div class="empty"><div class="big">🤔</div>Aucune opération reconnue. Vérifie les colonnes ci-dessus (date, libellé, montant).</div>`}
     <div class="imp-foot"><span class="mut num" style="font-size:13px">Dépenses <b style="color:var(--txt)">${eur(out, 2)}</b> · Revenus <b style="color:var(--ok)">${eur(inc, 2)}</b></span>
