@@ -1066,14 +1066,14 @@ function exportCalendar() {
 function nudges() {
   const now = new Date(), h = now.getHours(), t = today(), out = [];
   const left = S.habits.filter(x => !x.log[t]).length;
-  if (h >= 12 && h < 19 && !S.checkins[t]) out.push(['😴', 'Tu n’as pas fait ton check-in sommeil', 'Note ta nuit pour suivre ton énergie (+5 XP).', 'checkin']);
+  if (h >= 12 && h < 19 && !S.checkins[t] && S.health?.on) /* sans Apple Santé, la carte « Check-in du matin » le demande déjà */ out.push(['😴', 'Tu n’as pas fait ton check-in sommeil', 'Note ta nuit pour suivre ton énergie (+5 XP).', 'checkin']);
   if (h >= 19 && left) out.push(['🌙', `Il te reste ${left} habitude${left > 1 ? 's' : ''} à cocher`, 'Avant de dormir, coche ce que tu as fait aujourd’hui.', 'habits']);
   if (h >= 20 && !S.tx.some(x => x.date === t && !x.rec)) out.push(['🧾', 'Des dépenses aujourd’hui ?', 'Note-les maintenant tant que tu t’en souviens.', 'finances']);
   if (now.getDay() === 0 && h >= 16 && !S.reviews[weekStart(t)]) out.push(['📊', 'C’est dimanche : fais ton bilan', 'Victoire + intention pour la semaine prochaine (+50 XP).', 'bilan']);
   if (now.getDay() === 1 && !S.reviews[addDays(weekStart(t), -7)] && weekReport(addDays(weekStart(t), -7)).elapsed) out.push(['📊', 'Tu n’as pas fait le bilan de la semaine dernière', 'Il n’est pas trop tard : 2 minutes suffisent.', 'bilan-prev']);
   if (S.accounts.length && new Date().getDate() <= 7 && S.accounts.some(a => { const l = a.hist?.[a.hist.length - 1]; return !l || l[0] < curMonth() + '-01'; })) out.push(['🏦', 'Nouveau mois : mets à jour ton patrimoine', 'Note le solde de tes comptes pour suivre ta valeur nette.', 'patri']);
   { const rm = shiftMonth(curMonth(), -1); if (new Date().getDate() <= 7 && !(S.recapSeen || {})[rm] && hasMonthData(rm)) out.unshift(['🎬', `Ton récap de ${monthLabel(rm, 'long').split(' ')[0]} est prêt`, 'Ton mois en quelques chiffres, à partager si tu veux.', 'recap']); }
-  { const y = yearOfRecap(), d = new Date(); if ((d.getMonth() === 11 && d.getDate() >= 15 || d.getMonth() === 0 && d.getDate() <= 20) && !(S.yearSeen || {})[y] && yearStats(y)) out.unshift(['🎁', `Ton année ${y} est prête`, 'Argent, sport, sommeil, habitudes : ton année en quelques écrans.', 'year']); }
+  { const y = yearOfRecap(), d = new Date(); if ((d.getMonth() === 11 && d.getDate() >= 15 || d.getMonth() === 0 && d.getDate() <= 20) && !(S.yearSeen || {})[y] && daysBetween(startDay(), today()) >= 30 && yearStats(y)) out.unshift(['🎁', `Ton année ${y} est prête`, 'Argent, sport, sommeil, habitudes : ton année en quelques écrans.', 'year']); }
   if (backupDue()) out.unshift(['☁️', S.lastBackup ? `Dernière sauvegarde ${ago(S.lastBackup)}` : 'Mets tes données à l’abri', '1 tap pour sauvegarder dans iCloud. Si tu perds ton téléphone, tu ne perds rien.', 'backup']);
   return out.slice(0, 2);
 }
@@ -1192,7 +1192,7 @@ function records() {
   const months = [...new Set(S.tx.map(t => t.date.slice(0, 7)))].filter(m => m < curMonth()).map(m => ({ m, ...sums(monthTx(m)) }));
   const out = [];
   const bs = S.habits.map(h => [h, bestStreak(h)]).sort((a, b) => b[1] - a[1])[0];
-  if (bs) out.push(['Plus longue série', `${bs[1]} jours · ${esc(bs[0].name)}`]);
+  if (bs) out.push(['Plus longue série', `${bs[1]} jour${bs[1] > 1 ? 's' : ''} · ${esc(bs[0].name)}`]);
   if (months.length) { const b = [...months].sort((a, c) => c.net - a.net)[0]; out.push(['Meilleur mois d’épargne', `${eur(b.net)} · <span style="text-transform:capitalize">${monthLabel(b.m, 'long')}</span>`]);
     const lo = [...months].sort((a, c) => a.exp - c.exp)[0]; out.push(['Mois le plus économe', `${eur(lo.exp)} · <span style="text-transform:capitalize">${monthLabel(lo.m, 'long')}</span>`]); }
   let bestDay = null, bd = 0; const days = new Set(); S.habits.forEach(h => Object.keys(h.log).forEach(d => days.add(d)));
@@ -1602,7 +1602,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.13 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.14 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1923,7 +1923,7 @@ function recapSlides(r) {
   if (r.nCk) sl.push(['#1e1b4b,#4338ca', `<div class="rc-k rc-a">Sommeil</div><div class="rc-big rc-a">${fh(r.sleep)}</div><div class="rc-t rc-a">de sommeil en moyenne</div>
     <div class="rc-li rc-a"><div><span>Nuits notées</span><b>${r.nCk}</b></div>${r.best ? `<div><span>Meilleure nuit</span><b>${fh(r.best[1].sleep)} · ${fdate(r.best[0], { weekday: 'short', day: 'numeric' })}</b></div>` : ''}<div><span>Énergie moyenne</span><b>${ENERGY[Math.round(r.energy) - 1] || ''} ${String(Math.round(r.energy * 10) / 10).replace('.', ',')}/5</b></div></div>`]);
   if (r.checks) sl.push(['#713f12,#ca8a04', `<div class="rc-k rc-a">Habitudes</div><div class="rc-big rc-a">${r.checks}</div><div class="rc-t rc-a">habitudes cochées</div>
-    <div class="rc-li rc-a"><div><span>Réussite</span><b>${r.hRate} %</b></div><div><span>Plus longue série du mois</span><b>${r.bestRun} jours 🔥</b></div>${r.topH ? `<div><span>La plus tenue</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)}</b></div>` : ''}</div>`]);
+    <div class="rc-li rc-a"><div><span>Réussite</span><b>${r.hRate} %</b></div><div><span>Plus longue série du mois</span><b>${r.bestRun} jour${r.bestRun > 1 ? 's' : ''} 🔥</b></div>${r.topH ? `<div><span>La plus tenue</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)}</b></div>` : ''}</div>`]);
   { const js = Object.keys(S.journal).filter(d => d.startsWith(r.m)).sort(); if (js.length) { const pick = js.filter(d => S.journal[d].win).slice(-3).reverse();
     sl.push(['#312e81,#7c3aed', `<div class="rc-k rc-a">Journal</div><div class="rc-big rc-a">${js.length}</div><div class="rc-t rc-a">victoire${js.length > 1 ? 's' : ''} notée${js.length > 1 ? 's' : ''}</div><div class="rc-li rc-a">${pick.map(d => `<div style="display:block"><span style="opacity:.7;font-size:13px">${fdate(d, { day: 'numeric', month: 'short' })}</span><br>${esc(S.journal[d].win)}</div>`).join('')}</div>`]); } }
   sl.push(['#0c4a6e,#0891b2', `<div class="rc-k rc-a">Progression</div><div class="rc-big rc-a">+${fmt(r.xp)}</div><div class="rc-t rc-a">XP gagnés</div>
@@ -2019,7 +2019,7 @@ function yearSlides(r) {
   if (r.nCk) sl.push(['#1e1b4b,#4338ca', `<div class="rc-k rc-a">Sommeil</div><div class="rc-big rc-a">${fh(r.sleep)}</div><div class="rc-t rc-a">par nuit en moyenne</div>
     <div class="rc-li rc-a"><div><span>Nuits suivies</span><b>${r.nCk}</b></div><div><span>Nuits ≥ ${fh(S.sleepTarget)}</span><b>${r.good}</b></div>${r.bestN ? `<div><span>Ta plus longue nuit</span><b>${fh(r.bestN[1].sleep)} · ${fdate(r.bestN[0])}</b></div>` : ''}${r.energy ? `<div><span>Énergie moyenne</span><b>${ENERGY[Math.round(r.energy) - 1] || ''} ${String(Math.round(r.energy * 10) / 10).replace('.', ',')}/5</b></div>` : ''}</div>`]);
   if (r.checks) sl.push(['#713f12,#ca8a04', `<div class="rc-k rc-a">Habitudes</div><div class="rc-big rc-a">${fmt(r.checks)}</div><div class="rc-t rc-a">fois où tu as tenu parole</div>
-    <div class="rc-li rc-a"><div><span>Plus longue série</span><b>${r.bestRun} jours 🔥</b></div>${r.topH ? `<div><span>Ton habitude reine</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)} · ${r.topH[1]} j</b></div>` : ''}</div>`]);
+    <div class="rc-li rc-a"><div><span>Plus longue série</span><b>${r.bestRun} jour${r.bestRun > 1 ? 's' : ''} 🔥</b></div>${r.topH ? `<div><span>Ton habitude reine</span><b>${esc(r.topH[0].em || '')} ${esc(r.topH[0].name)} · ${r.topH[1]} j</b></div>` : ''}</div>`]);
   if (r.wins.length) { const uniq = [], seen = new Set(); r.wins.forEach(d => { const k = S.journal[d].win.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); uniq.push(d); } });
     const pick = [...new Set([uniq[0], uniq[Math.floor(uniq.length / 2)], uniq[uniq.length - 1]])];
     sl.push(['#312e81,#7c3aed', `<div class="rc-k rc-a">Tes victoires</div><div class="rc-big rc-a">${r.wins.length}</div><div class="rc-t rc-a">victoire${r.wins.length > 1 ? 's' : ''} dans ton journal</div><div class="rc-li rc-a">${pick.map(d => `<div style="display:block"><span style="opacity:.7;font-size:13px">${fdate(d, { day: 'numeric', month: 'long' })}</span><br>${esc(S.journal[d].win)}</div>`).join('')}</div>`]); }
@@ -2421,7 +2421,7 @@ function insights() {
   if (near) out.push(['🚀', `Presque : ${pct(near)}%`, `« ${esc(near.title)} » est ton objectif le plus proche.`]);
   const wk = weekStats(weekStart(today()));
   out.splice(1, 0, wk.n ? ['💪', `${wk.n} séance${wk.n > 1 ? 's' : ''} cette semaine`, `${wk.min} min${wk.km ? ` · ${fmt(wk.km)} km` : ''}. Ton corps te remercie.`] : ['🏃', 'Pas encore de sport cette semaine', 'Une petite séance aujourd’hui ? Même 20 minutes comptent.']);
-  if (fc && fc.left > 0 && (fc.inc || fc.exp)) out.splice(intent ? 1 : 0, 0, ['🔮', `Fin de mois estimée : ${fc.net >= 0 ? '+' : ''}${eur(fc.net)}`, fc.budget && fc.expEnd > fc.budget ? `Au-dessus du budget de ${eur(fc.expEnd - fc.budget)}. Vise ${eur(Math.max(0, fc.perDayLeft))}/jour.` : `Dans le budget. Il te reste ${eur(Math.max(0, fc.perDayLeft))}/jour à dépenser.`]);
+  if (fc && fc.left > 0 && (fc.inc || fc.exp) && (fc.inc || daysBetween(startDay(), today()) >= 7)) /* sans revenu noté, attendre une semaine : une seule dépense ne dit rien du mois */ out.splice(intent ? 1 : 0, 0, ['🔮', `Fin de mois estimée : ${fc.net >= 0 ? '+' : ''}${eur(fc.net)}`, fc.budget && fc.expEnd > fc.budget ? `Au-dessus du budget de ${eur(fc.expEnd - fc.budget)}. Vise ${eur(Math.max(0, fc.perDayLeft))}/jour.` : `Dans le budget. Il te reste ${eur(Math.max(0, fc.perDayLeft))}/jour à dépenser.`]);
   return out.slice(0, 4);
 }
 
@@ -2433,7 +2433,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.13</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.14</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
@@ -2469,10 +2469,10 @@ function vDashboard() {
     challenges: () => challengesSection(true),
     networth: () => { if (!S.accounts.length) return ''; const nw = netWorth(), m1 = netWorth(addDays(today(), -30)), ser = nwSeries().map(x => x[1]);
       return `<button class="bilan-cta" data-act="nw-open"><span style="font-size:30px">🏦</span><div><b>Patrimoine : <span class="num">${eur(nw)}</span></b><span>${nw - m1 ? `${nw - m1 > 0 ? '▲ +' : '▼ −'}${eur(Math.abs(nw - m1))} en 30 jours` : 'Valeur nette de tes comptes'}</span></div>${ser.length > 1 ? `<div style="width:90px;flex:none" class="spark">${spark(ser.slice(-12), '#22c55e')}</div>` : ''}<span class="link">Voir →</span></button>`; },
-    bilan: () => `${(() => { const r = weekReport(weekStart(today())), [g, e] = grade(r.score); return `<button class="bilan-cta" data-act="go" data-v="bilan">${ring(r.score, 50, 'url(#rg)', 6)}<div><b>Bilan de la semaine</b><span>${e} ${g} · ${r.elapsed}/7 jours écoulés</span></div><span class="link">Voir →</span></button>`; })()}`,
+    bilan: () => `${(() => { const r = weekReport(weekStart(today())), [g, e] = r.first ? ['Ta première semaine', '🌱'] : grade(r.score); return `<button class="bilan-cta" data-act="go" data-v="bilan">${ring(r.score, 50, 'url(#rg)', 6)}<div><b>Bilan de la semaine</b><span>${e} ${g} · ${r.first ? `${r.elapsed} jour${r.elapsed > 1 ? 's' : ''} compté${r.elapsed > 1 ? 's' : ''}` : `${r.upto}/7 jours écoulés`}</span></div><span class="link">Voir →</span></button>`; })()}`,
     coach: () => `<section class="coach">${insights().map(([e, t, d]) => `<div class="tip"><div class="em">${e}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</section>`,
     money: () => `<section class="grid g-2-1">
-    <div class="card"><div class="card-h"><h3>Revenus vs dépenses</h3><span class="mut" style="font-size:13px">6 derniers mois</span></div>${barChart(lastMonths(6, m))}</div>
+    <div class="card"><div class="card-h"><h3>Revenus vs dépenses</h3><span class="mut" style="font-size:13px">6 derniers mois</span></div>${lastMonths(6, m).some(x => monthTx(x).length) ? barChart(lastMonths(6, m)) : '<p class="mut" style="font-size:14px">Le graphique se remplira au fil des mois, dès tes premières dépenses et revenus notés.</p>'}</div>
     <div class="card"><div class="card-h"><h3>Où part ton argent</h3><button class="link" data-act="go" data-v="finances">Détails →</button></div>${donut(m)}</div>
   </section>`,
     goalsHabits: () => `<section class="grid g-1-1">
@@ -2648,7 +2648,7 @@ function vSport() {
   </section>
   ${sleepSection()}
   <section class="grid g-2-1">
-    <div class="card"><div class="card-h"><h3>Minutes d'entraînement</h3><span class="mut" style="font-size:13px">8 dernières semaines</span></div><div class="chart">${svg}</div></div>
+    <div class="card"><div class="card-h"><h3>Minutes d'entraînement</h3><span class="mut" style="font-size:13px">8 dernières semaines</span></div>${S.workouts.some(w => w.date >= addDays(weekStart(today()), -49)) ? `<div class="chart">${svg}</div>` : '<p class="mut" style="font-size:14px">Tes minutes de sport s’afficheront ici, semaine après semaine, dès ta première séance.</p>'}</div>
     <div class="card"><div class="card-h"><h3>Tes activités</h3><span class="mut" style="font-size:13px">30 jours</span></div>
       ${Object.keys(types).length ? Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<div class="budget" style="--c:var(--sport)"><div class="t"><span>${WTYPES[t] || '💪'} ${esc(t)}</span><span class="num">${n} séance${n > 1 ? 's' : ''}</span></div><div class="bar"><i style="width:${Math.round(n / tmax * 100)}%"></i></div></div>`).join('') : '<div class="empty">Aucune séance ces 30 derniers jours.</div>'}
     </div>
