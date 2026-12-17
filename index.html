@@ -21,7 +21,7 @@
   --fn:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --acc:#f4f4f5;--acc2:#8a8a93;--grad:linear-gradient(135deg,#f4f4f5,#8a8a93);
   --ok:#22c55e;--bad:#f43f5e;--warn:#f59e0b;
-  --sport:#22c55e;--pro:#a78bfa;--finance:#f59e0b;
+  --sport:var(--d-sport);--pro:var(--txt);--finance:var(--d-money);
   --r:18px;--ease:cubic-bezier(.2,.8,.2,1);
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -150,7 +150,7 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .goal{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--c)}
 .goal-top{display:flex;justify-content:space-between;align-items:center}
-.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);padding:4px 9px;border-radius:99px}
+.tag{font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);padding:4px 9px;border-radius:99px}
 .goal h4{font-size:17px;letter-spacing:-.01em}
 .goal-num{color:var(--mut);font-size:14px}.goal-num b{color:var(--txt);font-size:22px;letter-spacing:-.02em}
 .goal-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
@@ -1552,7 +1552,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.3 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.4 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2234,7 +2234,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.3</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.4</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
@@ -2316,7 +2316,7 @@ function dayBand(s, done, tot) {
       <div class="today-l"><span>Niveau ${L.l} · ${TITLES[Math.min(L.l - 1, TITLES.length - 1)]}</span><span class="num">${L.rest} XP avant le niveau ${L.l + 1}</span></div>
       <div class="bar xp"><i style="width:${L.p}%"></i></div></div>`;
 }
-const heroStat = ({ n, unit = '', text, segs, foot = '', cls = '' }) => `<div class="today hero-s ${cls}"><div class="today-h"><div class="today-n"><b>${n}</b>${unit ? `<i>${unit}</i>` : ''}</div><p>${text}</p></div>${segs ? `<div class="segs">${segs.map(([f, t]) => `<i style="--f:${Math.round(Math.max(0, Math.min(1, f)) * 100)}%"${t ? ` title="${esc(t)}"` : ''}></i>`).join('')}</div>` : ''}${foot}</div>`;
+const heroStat = ({ n, unit = '', text, segs, foot = '', cls = '' }) => `<div class="today hero-s ${cls}"><div class="today-h"><div class="today-n"><b>${n}</b>${unit ? `<i>${unit}</i>` : ''}</div><p>${text}</p></div>${segs ? `<div class="segs">${segs.map(([f, t, c]) => `<i style="--f:${Math.round(Math.max(0, Math.min(1, f)) * 100)}%${c ? `;--seg:${c}` : ''}"${t ? ` title="${esc(t)}"` : ''}></i>`).join('')}</div>` : ''}${foot}</div>`;
 const kpi = (l, v, d, c) => `<div class="card kpi"><div class="lbl"><span class="dot" style="background:${c}"></span>${l}</div><div class="val num">${v}</div>${d}</div>`;
 const habRow = h => { const st = streak(h); return `<div class="hab ${h.log[today()] ? 'done' : ''}" data-act="hab-toggle" data-id="${h.id}" data-d="${today()}"><div class="chk">${ic('tick')}</div><span>${h.em || '✅'}</span><span class="nm">${esc(h.name)}</span>${st ? `<span class="streak">🔥 ${st} j</span>` : ''}</div>`; };
 
@@ -2475,7 +2475,7 @@ function vGoals() {
   </header>
   ${S.goals.length ? (() => { const av = Math.round(S.goals.reduce((a, g) => a + pct(g), 0) / S.goals.length), won = S.goals.filter(g => pct(g) === 100).length;
     return heroStat({ n: av, unit: '%', cls: won === S.goals.length ? 'full' : '', text: `de chemin parcouru sur tes ${S.goals.length} objectif${S.goals.length > 1 ? 's' : ''}. ${won ? `${won} atteint${won > 1 ? 's' : ''}.` : 'Le premier n’est plus très loin.'}`,
-      segs: S.goals.map(g => [pct(g) / 100, `${g.title} · ${pct(g)} %`]) }); })() : ''}
+      segs: S.goals.map(g => [pct(g) / 100, `${g.title} · ${pct(g)} %`, AREAS[g.area].color]) }); })() : ''}
   ${challengesSection(false)}
   <section class="grid g-3">${Object.entries(AREAS).map(([k, a]) => { const gs = S.goals.filter(g => g.area === k); const av = gs.length ? Math.round(gs.reduce((x, g) => x + pct(g), 0) / gs.length) : 0; return `<div class="card area">${ring(av, 56, a.color, 6)}<div><b>${a.em} ${a.label}</b><span>${gs.length} objectif${gs.length > 1 ? 's' : ''} · ${gs.filter(g => pct(g) === 100).length} atteint${gs.filter(g => pct(g) === 100).length > 1 ? 's' : ''}</span></div></div>`; }).join('')}</section>
   <div class="chips" style="margin:4px 0 16px">${[['all', 'Tous'], ...Object.entries(AREAS).map(([k, a]) => [k, a.em + ' ' + a.label])].map(([k, l]) => `<button class="chip ${GA === k ? 'on' : ''}" data-act="ga" data-k="${k}">${l}</button>`).join('')}</div>
