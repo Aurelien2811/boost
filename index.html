@@ -1602,7 +1602,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.16 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.17 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2433,7 +2433,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.16</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.17</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
@@ -2823,12 +2823,22 @@ function txModal(t) {
   document.querySelectorAll('[name=type]').forEach(r => r.addEventListener('change', () => { sel.value = r.value === 'in' ? 'Salaire' : 'Courses'; }));
   sel.value = t ? t.cat : 'Courses';
 }
+// Durée proposée : celle de ta dernière séance du même type, sinon 30 min
+const lastDur = type => [...S.workouts].reverse().find(w => w.type === type && +w.duration)?.duration || 30;
+document.addEventListener('click', e => { const b = e.target.closest('[data-wd]'); if (!b) return; const i = b.form?.duration; if (!i) return;
+  i.value = b.dataset.wd; i.dataset.auto = ''; b.parentNode.querySelectorAll('[data-wd]').forEach(x => x.classList.toggle('on', x === b)); });
+document.addEventListener('change', e => { if (e.target.name !== 'type' || !e.target.form?.duration) return; const i = e.target.form.duration;
+  if (i.dataset.auto !== undefined && i.dataset.auto !== '') { i.value = lastDur(e.target.value); i.dataset.auto = '1'; } });
+document.addEventListener('input', e => { if (e.target.name === 'duration') e.target.dataset.auto = ''; });
 function workoutModal() {
+  const t0 = Object.keys(WTYPES)[0], d0 = lastDur(t0);
   modal('Nouvelle séance', `
     <div class="row2"><div class="field"><label>Activité</label><select class="inp" name="type">${Object.entries(WTYPES).map(([k, e]) => `<option value="${esc(k)}">${e} ${esc(k)}</option>`).join('')}</select></div>
     <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${today()}" required></div></div>
-    <div class="row2"><div class="field"><label>Durée (min)</label><input class="inp num" name="duration" type="number" min="1" step="1" required placeholder="45" inputmode="numeric"></div>
-    <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.1" placeholder="—" inputmode="decimal"></div></div>
+    <div class="field" data-nofocus><label>Durée (min)</label><div class="chips" style="margin-bottom:8px">${[20, 30, 45, 60, 90].map(m => `<button type="button" class="chip ${m === d0 ? 'on' : ''}" data-wd="${m}">${m} min</button>`).join('')}</div>
+    <input class="inp num" name="duration" type="number" min="1" step="1" required placeholder="Ex. 45" inputmode="numeric" value="${d0}" data-auto="1" aria-label="Durée en minutes"></div>
+    <div class="row2">
+    <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.01" placeholder="—" inputmode="decimal"></div><div></div></div>
     <div class="field"><label>Ressenti</label></div>
     <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" id="f${i}" ${i === 3 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
     <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m"></div>`,
