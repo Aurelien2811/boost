@@ -520,7 +520,9 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit}
 .today.hero-s{max-width:none;margin:0 0 26px}
 /* Quatre couleurs de vie */
 :root{--d-money:#3ee0a8;--d-money-r:62,224,168;--d-sport:#ff7357;--d-sport-r:255,115,87;--d-sleep:#8f97ff;--d-sleep-r:143,151,255;--d-habit:#ffc94a;--d-habit-r:255,201,74;--d-on:#0a0a0b}
-html.light{--d-money:#0a8f62;--d-money-r:10,143,98;--d-sport:#e04a2c;--d-sport-r:224,74,44;--d-sleep:#4c55d6;--d-sleep-r:76,85,214;--d-habit:#a87800;--d-habit-r:168,120,0;--d-on:#fff}
+html.light{--d-money:#087a54;--d-money-r:8,122,84;--d-sport:#c73a1d;--d-sport-r:199,58,29;--d-sleep:#4c55d6;--d-sleep-r:76,85,214;--d-habit:#8a6200;--d-habit-r:138,98,0;--d-on:#fff;
+  /* thème clair : vert, rouge et orange assombris pour rester lisibles sur fond blanc (contraste ≥ 4,5) */
+  --ok:#157a3a;--bad:#c8173f;--warn:#b45309;--dim:#6e6e76}
 .dom-money{--dc:var(--d-money);--dcr:var(--d-money-r)}.dom-sport{--dc:var(--d-sport);--dcr:var(--d-sport-r)}.dom-sleep{--dc:var(--d-sleep);--dcr:var(--d-sleep-r)}.dom-habit{--dc:var(--d-habit);--dcr:var(--d-habit-r)}
 .vw.dom-money,.vw.dom-sport,.vw.dom-habit,.dacc{--acc:var(--dc);--acc2:var(--dc);--accr:var(--dcr);--on-acc:var(--d-on);--grad:var(--dc);--seg:var(--dc)}
 .vw[class*=dom-] .top h1{text-decoration:underline;text-decoration-color:var(--dc);text-decoration-thickness:.14em;text-underline-offset:.16em;text-decoration-skip-ink:none}
@@ -733,13 +735,43 @@ const DEFAULT_REMINDERS = [
   { id: 'bilan', on: true, time: '19:00', freq: 'weekly', view: 'bilan', title: '📊 Boost : ton bilan de la semaine', text: 'Fais le point et fixe ton intention pour la semaine prochaine (+50 XP).' },
 ];
 const REM_LABEL = { matin: 'Matin', sport: 'Sport', soir: 'Soir', bilan: 'Bilan du dimanche' };
-function migrate() { S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= []; S.journal ??= {}; S.subs ??= {};
+function migrate() {
+  if (!S || typeof S !== 'object' || Array.isArray(S)) S = fresh();
+  for (const k of ['tx', 'goals', 'habits', 'workouts', 'recurring', 'accounts', 'challenges']) if (S[k] != null && !Array.isArray(S[k])) S[k] = [];
+  for (const k of ['checkins', 'journal', 'reviews', 'catRules', 'subs', 'budgets']) if (S[k] != null && (typeof S[k] !== 'object' || Array.isArray(S[k]))) S[k] = k === 'budgets' ? null : {};
+  if (S.budgets === null) delete S.budgets;
+  S.tx ??= []; S.goals ??= []; S.habits ??= []; S.workouts ??= []; S.recurring ??= []; S.budgets ??= { ...DEFAULT_BUDGETS }; S.name ??= 'toi'; S.reviews ??= {}; S.sportTarget ??= 3; S.reminders ??= DEFAULT_REMINDERS.map(r => ({ ...r })); S.catRules ??= {}; S.checkins ??= {}; S.sleepTarget ??= 7; S.challenges ??= []; S.accounts ??= []; S.journal ??= {}; S.subs ??= {};
   // Garde-fous : données venant d'un fichier ou d'une ancienne version
+  if (SANE_OK && S !== SANE) { sanitize(); SANE = S; }   // une seule fois par jeu de données arrivé (démarrage, restauration, synchro)
   S.tx = S.tx.filter(t => t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && isFinite(+t.amount)).map(t => (t.amount = Math.abs(+t.amount), t.type = t.type === 'in' ? 'in' : 'out', t.cat ??= 'Autre', t));
+  const isObj = v => v && typeof v === 'object'; S.goals = S.goals.filter(isObj); S.habits = S.habits.filter(isObj);
   S.goals.forEach(g => { g.current = +g.current || 0; g.target = +g.target || 0; g.step = +g.step || 1; g.area = AREAS[g.area] ? g.area : 'pro'; });
   S.goals.forEach(g => { if (g.steps) syncSteps(g); });
-  S.habits.forEach(h => h.log ??= {}); S.workouts = S.workouts.filter(w => w && w.date);
+  S.habits.forEach(h => { if (!isObj(h.log)) h.log = {}; }); S.workouts = S.workouts.filter(w => w && w.date);
   if (!DAY_RE.test(S.since || '')) S.since = firstData() || today();
+}
+// Répare un fichier abîmé ou modifié à la main : on garde ce qui est utilisable, on écarte le reste, sans jamais planter
+var SANE = null, SANE_OK = false; // « var » : utilisable dès le démarrage ; activé une fois toutes les listes définies (bas du fichier)
+function sanitize() {
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v), arr = v => Array.isArray(v) ? v.filter(obj) : [];
+  const days = (o, keep = obj) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([k, v]) => DAY_RE.test(k) && keep(v)));
+  const num = (v, d = 0) => isFinite(+v) && v !== null && v !== '' ? +v : d, str = (v, d = '') => typeof v === 'string' ? v : v == null ? d : String(v);
+  S.tx = arr(S.tx); S.workouts = arr(S.workouts); S.recurring = arr(S.recurring); S.accounts = arr(S.accounts); S.challenges = arr(S.challenges);
+  S.goals = arr(S.goals).map(g => { g.id ??= uid(); g.title = str(g.title, 'Objectif'); if (g.steps != null && !Array.isArray(g.steps)) delete g.steps; if (g.steps) g.steps = g.steps.filter(obj); if (g.deadline && !DAY_RE.test(g.deadline)) delete g.deadline; return g; });
+  S.habits = arr(S.habits).map(h => { h.id ??= uid(); h.name = str(h.name, 'Habitude'); h.log = days(h.log, v => !!v); return h; });
+  S.workouts = S.workouts.filter(w => DAY_RE.test(w.date)).map(w => { w.id ??= uid(); if (!WTYPES[w.type]) w.type = 'Autre'; w.duration = Math.max(0, num(w.duration)); w.distance = Math.max(0, num(w.distance)); w.feel = clamp(Math.round(num(w.feel, 3)), 1, 5); return w; });
+  S.checkins = Object.fromEntries(Object.entries(days(S.checkins)).filter(([, c]) => isFinite(+c.sleep) && +c.sleep > 0).map(([d, c]) => [d, { ...c, sleep: clamp(+c.sleep, 0, 24), energy: clamp(Math.round(num(c.energy, 3)), 1, 5), mood: clamp(Math.round(num(c.mood, 3)), 1, 5) }]));
+  S.journal = days(S.journal);
+  for (const k of ['reviews', 'catRules', 'subs']) if (!obj(S[k])) S[k] = {};
+  S.budgets = obj(S.budgets) ? Object.fromEntries(Object.entries(S.budgets).map(([k, v]) => [k, Math.max(0, num(v))])) : { ...DEFAULT_BUDGETS };
+  S.recurring = S.recurring.filter(r => /^\d{4}-\d{2}$/.test(r.from) && isFinite(+r.amount)).map(r => { r.id ??= uid(); r.amount = Math.abs(+r.amount); r.day = clamp(Math.round(num(r.day, 1)), 1, 31); r.type = r.type === 'in' ? 'in' : 'out'; r.cat = str(r.cat, 'Autre'); if (!Array.isArray(r.done)) r.done = []; return r; });
+  S.accounts = S.accounts.map(a => { a.id ??= uid(); a.name = str(a.name, 'Compte'); if (!ACC_TYPES[a.type]) a.type = 'autre'; a.hist = (Array.isArray(a.hist) ? a.hist : []).filter(h => Array.isArray(h) && DAY_RE.test(h[0]) && isFinite(+h[1])).map(h => [h[0], +h[1]]); return a; });
+  S.challenges = S.challenges.filter(c => CHALS[c.tpl] && DAY_RE.test(c.start) && DAY_RE.test(c.end));
+  if (Array.isArray(S.reminders)) { const known = Object.fromEntries(DEFAULT_REMINDERS.map(r => [r.id, r])); S.reminders = DEFAULT_REMINDERS.map(r => { const u = S.reminders.find(x => obj(x) && x.id === r.id); return { ...r, ...(u ? { on: !!u.on, time: /^\d{2}:\d{2}$/.test(u.time) ? u.time : r.time } : {}) }; }).filter(r => known[r.id]); } else S.reminders = DEFAULT_REMINDERS.map(r => ({ ...r }));
+  if (S.dash != null && !Array.isArray(S.dash)) delete S.dash;
+  S.sportTarget = clamp(Math.round(num(S.sportTarget, 3)), 1, 14); S.sleepTarget = clamp(num(S.sleepTarget, 7), 4, 12);
+  S.name = str(S.name, 'toi').slice(0, 40) || 'toi';
+  if (!['dark', 'light', 'auto'].includes(S.theme)) delete S.theme; if (S.accent && !ACCENTS[S.accent]) delete S.accent;
 }
 // Premier jour d'utilisation : le bilan ne juge pas les jours d'avant. Une donnée plus ancienne (dépense saisie après coup) l'avance.
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -1603,7 +1635,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.18 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.19 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2128,12 +2160,12 @@ function subModal(k) {
 
 /* ---------- Apparence ---------- */
 const ACCENTS = {
-  mono: { label: 'Graphite', dark: ['#f4f4f5', '#8a8a93', '255,255,255', '#0a0a0b'], light: ['#27272a', '#71717a', '15,17,25', '#ffffff'] },
-  violet: { label: 'Violet', dark: ['#c4b5fd', '#7c3aed', '139,92,246', '#ffffff'], light: ['#8b5cf6', '#6d28d9', '139,92,246', '#ffffff'] },
-  bleu: { label: 'Bleu', dark: ['#93c5fd', '#2563eb', '59,130,246', '#ffffff'], light: ['#3b82f6', '#1d4ed8', '59,130,246', '#ffffff'] },
-  vert: { label: 'Vert', dark: ['#86efac', '#16a34a', '34,197,94', '#052e12'], light: ['#22c55e', '#15803d', '34,197,94', '#ffffff'] },
-  orange: { label: 'Orange', dark: ['#fdba74', '#ea580c', '249,115,22', '#1c0a00'], light: ['#f97316', '#c2410c', '249,115,22', '#ffffff'] },
-  rose: { label: 'Rose', dark: ['#f9a8d4', '#db2777', '236,72,153', '#ffffff'], light: ['#ec4899', '#be185d', '236,72,153', '#ffffff'] },
+  mono: { label: 'Graphite', dark: ['#f4f4f5', '#8a8a93', '255,255,255', '#0a0a0b'], light: ['#27272a', '#62626a', '15,17,25', '#ffffff'] },
+  violet: { label: 'Violet', dark: ['#c4b5fd', '#7c3aed', '139,92,246', '#1e0b4b'], light: ['#7c3aed', '#5b21b6', '124,58,237', '#ffffff'] },
+  bleu: { label: 'Bleu', dark: ['#93c5fd', '#2563eb', '59,130,246', '#0a1a3d'], light: ['#2563eb', '#1e40af', '37,99,235', '#ffffff'] },
+  vert: { label: 'Vert', dark: ['#86efac', '#16a34a', '34,197,94', '#052e12'], light: ['#15803d', '#166534', '21,128,61', '#ffffff'] },
+  orange: { label: 'Orange', dark: ['#fdba74', '#ea580c', '249,115,22', '#1c0a00'], light: ['#c2410c', '#9a3412', '194,65,12', '#ffffff'] },
+  rose: { label: 'Rose', dark: ['#f9a8d4', '#db2777', '236,72,153', '#3b0820'], light: ['#be185d', '#9d174d', '190,24,93', '#ffffff'] },
 };
 const THEMES = [['auto', 'Auto', 'linear-gradient(90deg,#f3f4f6 50%,#111114 50%)'], ['dark', 'Sombre', '#111114'], ['light', 'Clair', '#f3f4f6']];
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
@@ -2434,7 +2466,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.18</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.19</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -3195,6 +3227,7 @@ document.addEventListener('change', e => {
 });
 
 $('.fab').innerHTML = ic('plus'); $('.fab').setAttribute('aria-label', 'Ajouter');
+SANE_OK = true; migrate();
 render();
 setTimeout(() => { try { proCheck(); } catch { } }, 3000);   // vérifie la clé Pro une fois par semaine
 if (!FIRST && location.hash === '#depense') { try { history.replaceState(null, '', location.pathname + location.search); } catch { } expressModal('out'); }
