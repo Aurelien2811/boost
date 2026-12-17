@@ -372,6 +372,27 @@ html.light .streak{color:#b45309}html.light .flag{color:#b45309}
 .opt.on{color:var(--txt);border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .opt .prev{width:100%;height:26px;border-radius:7px;border:1px solid var(--line2)}
 .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.sw.locked{position:relative;opacity:.55}.sw.locked::after{content:"🔒";position:absolute;right:-6px;bottom:-6px;font-size:12px}
+.pro-m{max-width:440px}
+.pro-h{display:flex;gap:14px;align-items:center;margin-bottom:18px}.pro-h h2{margin:0}.pro-h p{font-size:14px;margin:2px 0 0}
+.pro-logo{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,var(--d-money),var(--d-sport) 40%,var(--d-sleep) 70%,var(--d-habit))}
+.pro-logo svg{width:24px;height:24px;stroke:#0a0a0b;fill:#0a0a0b}
+.pro-perks{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:12px}
+.pro-perks li{display:flex;gap:12px;align-items:flex-start}.pro-perks span{font-size:19px;line-height:1.3}
+.pro-perks b{display:block;font-size:14.5px}.pro-perks small{color:var(--mut);font-size:13px}
+.plans{display:grid;gap:8px;margin-bottom:16px}
+.plan{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;border:1.5px solid var(--line2);text-align:left;min-width:0;width:100%}
+.plan-l{flex:1;display:flex;flex-direction:column;min-width:0}
+.plan-r{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);flex:none}
+.plan.on .plan-r{border:5px solid var(--txt)}
+.plan.on{border-color:var(--txt);background:rgba(var(--fg),.05)}
+.plan-n{font-size:14.5px;font-weight:600;color:var(--txt)}.plan-n em{font-style:normal;color:var(--d-money)}
+.plan b{font-family:var(--fn);font-size:19px;white-space:nowrap}.plan small{font-size:12px;color:var(--mut);line-height:1.3}
+.pro-perks small{display:block}@media (max-width:480px){.pro-perks{gap:9px}.pro-perks small{font-size:12px}}
+.pro-cta{width:100%;justify-content:center;padding:14px;font-size:15px}
+.pro-cta[disabled]{opacity:.5}
+.pro-fine{font-size:12.5px;color:var(--mut);text-align:center;margin:10px 0 4px}
+.pro-foot{display:flex;justify-content:space-between;margin-top:8px;font-size:13.5px}
 .sw{width:38px;height:38px;border-radius:50%;border:3px solid transparent;outline:1px solid var(--line2);transition:.2s var(--ease)}
 .sw.on{border-color:var(--card);outline:2px solid var(--txt);transform:scale(1.08)}
 .blk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -1554,7 +1575,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.5 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.6 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1605,9 +1626,10 @@ function applyRemote(merged, before) {
   S = { ...next, ...localOnly(S) }; migrate(); store.setItem(KEY, JSON.stringify(S)); render(false); return true;
 }
 let SYNC_T = null, SYNC_BUSY = false;
-function queueSync() { if (!syncOn() || !signedIn() || FIRST_PENDING) return; clearTimeout(SYNC_T); SYNC_T = setTimeout(() => syncNow(), 2500); }
+function queueSync() { if (!syncOn() || !signedIn() || FIRST_PENDING || !isPro()) return; clearTimeout(SYNC_T); SYNC_T = setTimeout(() => syncNow(), 2500); }
 async function syncNow(manual) {
   if (!syncOn() || !signedIn()) return;
+  if (!isPro()) { if (manual) proModal('sync'); return; }
   if (SYNC_BUSY) { queueSync(); return; }
   SYNC_BUSY = true; syncUI();
   try {
@@ -1657,14 +1679,103 @@ function signOut(silent) { const email = SY.email; SY = { email }; sySave(); AC.
 const AC = { step: 'email', busy: false, err: '' };
 function syncUI() { const el = document.getElementById('sync-st'); if (el) el.innerHTML = syncStatus(); }
 const syncStatus = () => SYNC_BUSY ? '<span class="mut">⏳ Synchronisation…</span>' : SY.err ? `<span style="color:var(--bad)">⚠️ ${esc(SY.err)}</span>` : SY.last ? `<span style="color:var(--ok)">✓ Synchronisé ${ago(SY.last)}</span>` : '<span class="mut">Pas encore synchronisé</span>';
+/* ---------- Boost Pro (abonnement) ---------- */
+// Liens de paiement Lemon Squeezy : à remplir quand les produits existent (vide = « bientôt »).
+const PAY = { monthly: '', yearly: '', lifetime: '', portal: 'https://app.lemonsqueezy.com/my-orders' };
+const PRO_KEY = 'boost-pro-v1', TRIAL_DAYS = 14, PRO_GRACE = 7 * 864e5;
+// Dans l'appli App Store, Apple impose son propre paiement : en attendant, tout reste ouvert sur iPhone.
+const PRO_GATES = !NATIVE;
+let PRO = (() => { try { return JSON.parse(store.getItem(PRO_KEY)) || {}; } catch { return {}; } })();
+const proSave = () => store.setItem(PRO_KEY, JSON.stringify(PRO));
+const trialLeft = () => PRO.trial ? Math.max(0, Math.ceil((PRO.trial + TRIAL_DAYS * 864e5 - Date.now()) / 864e5)) : null;
+const licenceOk = () => !!PRO.key && PRO.status === 'active' && Date.now() - (PRO.checked || 0) < PRO_GRACE + 7 * 864e5;
+const isPro = () => !PRO_GATES || DEMO || licenceOk() || (trialLeft() || 0) > 0;
+const PRO_PERKS = [
+  ['☁️', 'Compte et synchro', 'Tes données sur iPhone, ordi et tablette, sauvegardées toutes seules.'],
+  ['🎯', 'Objectifs illimités', 'La version gratuite en garde 3 en même temps.'],
+  ['🎨', 'Toutes les couleurs', 'Violet, bleu, vert, orange, rose pour l’accent de l’appli.'],
+  ['🎁', 'Ton année en récap', 'L’histoire de tes 12 mois en une story à partager.'],
+  ['💛', 'Soutenir Boost', 'Une appli sans pub, qui ne vend pas tes données.'],
+];
+const PRO_WHY = { goals: 'Tu as déjà 3 objectifs. Passe Pro pour en suivre autant que tu veux.', colors: 'Les couleurs d’accent font partie de Boost Pro.', year: 'Le récap de ton année fait partie de Boost Pro.', sync: 'La synchronisation entre appareils fait partie de Boost Pro.' };
+// Vérifie qu'une fonction Pro est ouverte ; sinon montre l'offre et renvoie false
+function needPro(why) { if (isPro()) return true; proModal(why); return false; }
+let PLAN = 'yearly';
+function proModal(why) {
+  document.getElementById('pro-ov')?.remove();
+  const o = document.createElement('div'); o.className = 'overlay'; o.id = 'pro-ov'; document.body.appendChild(o);
+  const draw = () => {
+    const url = PAY[PLAN], canTrial = !PRO.trial;
+    o.innerHTML = `<div class="modal pro-m" role="dialog" aria-label="Boost Pro">
+      <div class="pro-h"><div class="pro-logo">${ic('bolt')}</div><div><h2>Boost Pro</h2><p class="mut">${why && PRO_WHY[why] ? PRO_WHY[why] : 'Tout Boost, sans limite.'}</p></div></div>
+      <ul class="pro-perks">${PRO_PERKS.map(([e, t, d]) => `<li><span>${e}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>
+      <div class="plans">
+        ${[['yearly', 'Annuel', '29,99 €', 'par an · 2,50 €/mois', '–37 %'], ['monthly', 'Mensuel', '3,99 €', 'par mois', ''], ['lifetime', 'Fondateur', '59 €', 'une fois, à vie · 200 places', '']].map(([k, n, pr, sub, badge]) =>
+          `<button class="plan ${PLAN === k ? 'on' : ''}" data-plan="${k}"><i class="plan-r"></i><span class="plan-l"><span class="plan-n">${n}${badge ? ` <em>${badge}</em>` : ''}</span><small>${sub}</small></span><b class="num">${pr}</b></button>`).join('')}
+      </div>
+      ${canTrial ? `<button class="btn btn-p pro-cta" data-pro="trial">Essayer gratuitement ${TRIAL_DAYS} jours</button><p class="pro-fine">Sans carte bancaire. À la fin de l’essai, tu repasses en gratuit sans rien perdre.</p>`
+        : url ? `<a class="btn btn-p pro-cta" href="${url}" target="_blank" rel="noopener">Continuer vers le paiement</a><p class="pro-fine">Paiement sécurisé par Lemon Squeezy. Tu reçois ta clé Pro par e-mail.</p>`
+        : `<button class="btn btn-p pro-cta" disabled>Paiement bientôt disponible</button><p class="pro-fine">Boost Pro ouvre très vite. Tes données gratuites restent à toi quoi qu’il arrive.</p>`}
+      <div class="pro-foot"><button class="link" data-pro="key">J’ai déjà une clé Pro</button><button class="link" data-pro="close">Plus tard</button></div>
+    </div>`;
+  };
+  draw();
+  o.addEventListener('click', e => {
+    if (e.target === o) return o.remove();
+    const pl = e.target.closest('[data-plan]'); if (pl) { PLAN = pl.dataset.plan; return draw(); }
+    const a = e.target.closest('[data-pro]')?.dataset.pro;
+    if (a === 'close') o.remove();
+    if (a === 'trial') { PRO.trial = Date.now(); proSave(); o.remove(); render(false); toast(`⭐ Boost Pro activé pour ${TRIAL_DAYS} jours`); }
+    if (a === 'key') { o.remove(); go('settings'); setTimeout(() => { $('#pro-key')?.focus(); $('#pro-key')?.closest('.card')?.scrollIntoView({ block: 'center' }); }, 300); }
+  });
+}
+// Clé de licence Lemon Squeezy : activation puis vérification chaque semaine (API publique, sans clé secrète)
+async function lsLicence(path, body) {
+  let r; try { r = await fetch('https://api.lemonsqueezy.com/v1/licenses/' + path, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) }); }
+  catch { const e = new Error('Pas de connexion internet'); e.net = true; throw e; }
+  const j = await r.json().catch(() => ({})); return j;
+}
+async function proActivate(key) {
+  const j = await lsLicence('activate', { license_key: key, instance_name: 'Boost · ' + deviceName() });
+  if (!j.activated) throw new Error(/limit/i.test(j.error || '') ? 'Cette clé est déjà utilisée sur trop d’appareils.' : 'Clé inconnue ou expirée. Vérifie-la dans ton e-mail de confirmation.');
+  PRO = { ...PRO, key, inst: j.instance?.id, status: j.license_key?.status || 'active', checked: Date.now() }; proSave();
+}
+async function proCheck() {
+  if (!PRO.key || Date.now() - (PRO.checked || 0) < 7 * 864e5) return;
+  try { const j = await lsLicence('validate', { license_key: PRO.key, ...(PRO.inst ? { instance_id: PRO.inst } : {}) });
+    PRO.status = j.valid ? (j.license_key?.status || 'active') : (j.license_key?.status || 'invalid'); PRO.checked = Date.now(); proSave(); render(false); }
+  catch { /* hors-ligne : on garde le dernier état pendant le délai de grâce */ }
+}
+function proCard() {
+  if (!PRO_GATES) return '';
+  const t = trialLeft(), lic = licenceOk();
+  const st = lic ? `<span class="pill" style="color:var(--ok)">✓ Pro actif</span>` : t ? `<span class="pill">Essai · ${t} j restant${t > 1 ? 's' : ''}</span>` : '<span class="pill">Gratuit</span>';
+  return `<div class="card pro-card"><div class="card-h"><h3>⭐ Boost Pro</h3>${st}</div>
+    ${lic ? `<p class="mut" style="font-size:14px;margin:0 0 14px">Merci de soutenir Boost. Toutes les fonctions sont ouvertes.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-g" href="${PAY.portal}" target="_blank" rel="noopener">Gérer mon abonnement</a><button class="btn btn-g" data-act="pro-off">Retirer la clé de cet appareil</button></div>`
+    : `<p class="mut" style="font-size:14px;margin:0 0 14px">${t ? 'Ton essai donne accès à tout Boost.' : 'Synchro, objectifs illimités, toutes les couleurs et le récap de l’année.'} À partir de 2,50 €/mois.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><button class="btn btn-p" data-act="pro">Voir Boost Pro</button></div>
+      <form id="pro-f" class="row2" style="grid-template-columns:1fr auto;align-items:end"><div class="field" style="margin:0"><label>Tu as une clé Pro ?</label><input class="inp" id="pro-key" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="btn btn-g" type="submit">Activer</button></form>`}
+  </div>`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'pro-f') return; e.preventDefault();
+  const key = $('#pro-key').value.trim(), b = e.target.querySelector('[type=submit]'); if (!key) return;
+  b.disabled = true; b.textContent = 'Vérification…';
+  try { await proActivate(key); render(false); toast('⭐ Boost Pro activé. Merci !'); }
+  catch (er) { b.disabled = false; b.textContent = 'Activer'; toast('⚠️ ' + er.message); }
+});
 function accountCard() {
   if (!syncOn()) return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div><p class="mut" style="font-size:14px;margin:0">Bientôt : crée un compte pour retrouver tes données sur tous tes appareils, sauvegardées automatiquement.</p></div>`;
   if (signedIn()) return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div>
-    <p style="margin:0 0 4px">Connecté : <b>${esc(SY.email || '')}</b></p><p id="sync-st" style="font-size:13.5px;margin:0 0 14px">${syncStatus()}</p>
+    <p style="margin:0 0 4px">Connecté : <b>${esc(SY.email || '')}</b></p><p id="sync-st" style="font-size:13.5px;margin:0 0 14px">${isPro() ? syncStatus() : '<span style="color:var(--warn)">⏸ Synchro en pause : elle fait partie de Boost Pro. Tes données restent sur cet appareil.</span>'}</p>
     <p class="mut" style="font-size:13px;margin:0 0 14px">Tes données se synchronisent toutes seules entre tes appareils connectés à ce compte. Elles restent aussi sur cet appareil, utilisables hors-ligne.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="sy-now">🔄 Synchroniser</button><button class="btn btn-g" data-act="sy-out">Se déconnecter</button></div>
     <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px"><button class="link" data-act="sy-del" style="color:var(--bad);font-size:14px">Supprimer mon compte</button>
     <p class="dim" style="font-size:12.5px;margin-top:4px">Efface ton compte, ton adresse e-mail et la copie de tes données sur le serveur.</p></div></div>`;
+  if (!isPro()) return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3><span class="pill">⭐ Pro</span></div>
+    <p class="mut" style="font-size:13.5px;margin:0 0 14px">Retrouve tes données sur ton iPhone et ton ordinateur, sauvegardées toutes seules. Inclus dans Boost Pro.</p>
+    <button class="btn btn-p" data-act="pro">Voir Boost Pro</button></div>`;
   return `<div class="card"><div class="card-h"><h3>👤 Compte et synchronisation</h3></div>
     <p class="mut" style="font-size:13.5px;margin:0 0 14px">Connecte-toi pour retrouver tes données sur ton iPhone et ton ordinateur, et ne plus jamais les perdre. Pas de mot de passe : tu reçois un code par e-mail.</p>
     ${AC.step === 'email' ? `<form id="sy-f1" class="row2" style="grid-template-columns:1fr auto;align-items:end"><div class="field" style="margin:0"><label>Ton e-mail</label><input class="inp" id="sy-email" type="email" required autocomplete="email" value="${esc(SY.email || '')}" placeholder="prenom@exemple.fr"></div><button class="btn btn-p" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Envoi…' : 'Recevoir un code'}</button></form>`
@@ -1943,7 +2054,8 @@ const mqDark = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const t = S.theme || 'dark', dark = t === 'dark' || (t === 'auto' && mqDark.matches), r = document.documentElement;
   r.classList.toggle('light', !dark);
-  const [a, a2, rgb, on] = (ACCENTS[S.accent] || ACCENTS.mono)[dark ? 'dark' : 'light'];
+  const acc = (() => { try { return isPro() ? S.accent : 'mono'; } catch { return S.accent; } })();
+  const [a, a2, rgb, on] = (ACCENTS[acc] || ACCENTS.mono)[dark ? 'dark' : 'light'];
   r.style.setProperty('--acc', a); r.style.setProperty('--acc2', a2); r.style.setProperty('--accr', rgb); r.style.setProperty('--on-acc', on);
   r.style.setProperty('--grad', `linear-gradient(135deg,${a},${a2})`);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#050506' : '#eef0f4');
@@ -2236,7 +2348,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.5</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.6</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
@@ -2516,7 +2628,7 @@ function vHabits() {
 function bestStreak(h) { const ds = Object.keys(h.log).filter(d => h.log[d]).sort(); let best = 0, cur = 0, prev = null; ds.forEach(d => { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; }); return best; }
 
 /* ---------- Vue : Réglages ---------- */
-const SET_SHORT = { 'Compte': 'Compte', 'Ton': 'Accueil', 'Profil': 'Budgets', 'Tes': 'Données', 'Copies': 'Copies', 'Installer': 'Installer', 'Apple': 'Santé', 'Rappels': 'Rappels' };
+const SET_SHORT = { 'Boost': 'Pro', 'Compte': 'Compte', 'Ton': 'Accueil', 'Profil': 'Budgets', 'Tes': 'Données', 'Copies': 'Copies', 'Installer': 'Installer', 'Apple': 'Santé', 'Rappels': 'Rappels' };
 function vSettings() {
   const h = vSettingsBody(), heads = [...h.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1].trim());
   const chip = t => { const m = t.match(/^(\S+)\s+(\S+)/); return m ? `${m[1]} ${SET_SHORT[m[2]] || m[2]}` : t; };
@@ -2525,6 +2637,7 @@ function vSettings() {
 function vSettingsBody() {
   return `
   <header class="top"><div><p class="eyebrow">Réglages</p><h1>Ton espace</h1></div><button class="btn btn-g" data-act="go" data-v="help">${ic('help')} Aide et guide</button></header>
+  ${PRO_GATES ? `<section style="margin-bottom:16px">${proCard()}</section>` : ''}
   <section style="margin-bottom:16px">${accountCard()}</section>
   <section class="grid g-1-1">
     <div class="card">
@@ -2532,7 +2645,7 @@ function vSettingsBody() {
       <div class="sub-h">Thème</div>
       <div class="opts">${THEMES.map(([k, l, bg]) => `<button class="opt ${(S.theme || 'dark') === k ? 'on' : ''}" data-act="theme" data-k="${k}"><span class="prev" style="background:${bg}"></span>${l}</button>`).join('')}</div>
       <div class="sub-h">Couleur</div>
-      <div class="swatches">${Object.entries(ACCENTS).map(([k, a]) => { const dk = !document.documentElement.classList.contains('light'), c = a[dk ? 'dark' : 'light']; return `<button class="sw ${(S.accent || 'mono') === k ? 'on' : ''}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" data-act="accent" data-k="${k}" title="${a.label}" aria-label="${a.label}"></button>`; }).join('')}</div>
+      <div class="swatches">${Object.entries(ACCENTS).map(([k, a]) => { const dk = !document.documentElement.classList.contains('light'), c = a[dk ? 'dark' : 'light']; return `<button class="sw ${(isPro() ? S.accent || 'mono' : 'mono') === k ? 'on' : ''} ${k !== 'mono' && !isPro() ? 'locked' : ''}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" data-act="accent" data-k="${k}" title="${a.label}" aria-label="${a.label}"></button>`; }).join('')}</div>
       <label class="check-row" style="margin:0"><input type="checkbox" data-quote ${S.showQuote === false ? '' : 'checked'}> Afficher la citation du jour</label>
     </div>
     <div class="card">
@@ -2645,6 +2758,7 @@ function goalKind() { const f = document.querySelector('.overlay form'); if (!f 
   f.querySelectorAll('.only-num input,.only-num select').forEach(i => i.disabled = st); f.querySelectorAll('.only-steps textarea').forEach(i => i.disabled = !st); }
 document.addEventListener('change', e => { if (e.target.name === 'kind' && e.target.form?.querySelector('[name=steps]')) goalKind(); });
 function goalModal(g) {
+  if (!g && S.goals.filter(x => pct(x) < 100).length >= 3 && !needPro('goals')) return;
   const e = g || { area: 'sport', title: '', current: 0, target: '', unit: '', step: 1, deadline: '' };
   const isSt = !!e.steps;
   modal(g ? "Modifier l'objectif" : 'Nouvel objectif', `
@@ -2786,7 +2900,7 @@ document.addEventListener('click', e => {
     case 'wi-cat': WI.cat = k; return render(false);
     case 'wi-budget': S.budgets[k] = +v; save(); render(false); return toast(`💎 Budget ${k} : ${eur(+v)} / mois`);
     case 'recap': return openRecap();
-    case 'year': return openYear();
+    case 'year': if (!needPro('year')) return; return openYear();
     case 'hk-connect': return healthConnect();
     case 'hk-sync': return healthSync(true);
     case 'hk-seed': return HB.authorize().then(() => HB.seedDemo()).then(() => healthSync(true)).catch(err => toast(err.message));
@@ -2816,7 +2930,9 @@ document.addEventListener('click', e => {
     case 'chal-new': return chalPicker();
     case 'chal-drop': { const c = S.challenges.find(x => x.id === id); if (c && confirm(`Abandonner le défi « ${CHALS[c.tpl].title} » ?`)) { S.challenges = S.challenges.filter(x => x !== c); save(); render(false); } return; }
     case 'theme': S.theme = k; save(); return render(false);
-    case 'accent': S.accent = k; save(); return render(false);
+    case 'accent': if (k !== 'mono' && !needPro('colors')) return; S.accent = k; save(); return render(false);
+    case 'pro': return proModal();
+    case 'pro-off': if (confirm('Retirer la clé Pro de cet appareil ? Tu pourras la remettre plus tard.')) { const k0 = PRO.key, i0 = PRO.inst; PRO = { trial: PRO.trial }; proSave(); if (k0 && i0) lsLicence('deactivate', { license_key: k0, instance_id: i0 }).catch(() => {}); render(false); } return;
     case 'dash-move': { const d = dashOrder(), i = d.findIndex(b => b.id === id), j = i + (+k); if (j < 0 || j >= d.length) return; [d[i], d[j]] = [d[j], d[i]]; save(); return render(false); }
     case 'dash-reset': S.dash = Object.keys(DASH_BLOCKS).map(id => ({ id, on: true })); S.showQuote = true; save(); render(false); return toast('🏠 Accueil remis par défaut');
     case 'checkin': return checkinModal();
@@ -2898,6 +3014,7 @@ document.addEventListener('change', e => {
 
 $('.fab').innerHTML = ic('plus'); $('.fab').setAttribute('aria-label', 'Ajouter');
 render();
+setTimeout(() => { try { proCheck(); } catch { } }, 3000);   // vérifie la clé Pro une fois par semaine
 if (!FIRST && location.hash === '#depense') { try { history.replaceState(null, '', location.pathname + location.search); } catch { } expressModal('out'); }
 if (FIRST) onboarding();
 else { autoSnap(); if (AUTO_ADDED) toast(`🔁 ${AUTO_ADDED} paiement${AUTO_ADDED > 1 ? 's' : ''} récurrent${AUTO_ADDED > 1 ? 's' : ''} ajouté${AUTO_ADDED > 1 ? 's' : ''}`); }
