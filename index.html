@@ -857,7 +857,9 @@ function pushWidget() {
       : ['💪', 'Journée bouclée, bravo !'];
     const bud = Object.values(S.budgets || {}).reduce((a, v) => a + (+v || 0), 0);
     const spent = sums(S.tx.filter(t => t.date.startsWith(curMonth()))).exp;
-    WB.update({ json: JSON.stringify({ date: d, done, total, streak: st, level: level().l, next, nextEm, checkin: ck, ...(bud ? { left: Math.round(bud - spent) } : {}) }) }).catch(() => {});
+    const ln = dayLanes(sums(monthTx(curMonth())), done, total), score = Math.round(ln.reduce((a, x) => a + x[3], 0) / 4 * 100);
+    WB.update({ json: JSON.stringify({ date: d, done, total, streak: st, level: level().l, next, nextEm, checkin: ck, ...(bud ? { left: Math.round(bud - spent) } : {}),
+      score, lanes: ln.map(x => Math.round(x[3] * 100) / 100), vals: ln.map(x => x[4]) }) }).catch(() => {});
   } catch (e) { console.warn('widget', e); }
 }
 if (LN) {
@@ -1552,7 +1554,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.4 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.5 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="confidentialite.html" style="font-size:12.5px">Confidentialité</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2234,7 +2236,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.4</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jours</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.5</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 function render(anim = true) {
