@@ -211,6 +211,8 @@ h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){.vw.sw-l,.vw.sw-r{animation:none}}
 /* Boutons Annuler / Enregistrer toujours visibles quand la fenêtre est plus haute que l'écran */
 .modal>.acts{position:sticky;bottom:-24px;margin:8px -24px -24px;padding:14px 24px 20px;background:linear-gradient(rgba(0,0,0,0),var(--card) 14px);z-index:2}
+.toast-act{margin-left:14px;padding:6px 12px;border-radius:9px;background:rgba(var(--fg),.1);color:var(--txt);font-weight:600;font-size:13.5px;position:relative}.toast-act::after{content:'';position:absolute;inset:-10px -8px}
+.toast:has(.toast-act){display:flex;align-items:center;justify-content:space-between;width:max-content;max-width:calc(100vw - 32px);padding:8px 8px 8px 16px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line2);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:500;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:toast .35s var(--ease)}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
@@ -1665,7 +1667,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.26 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.27 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2497,7 +2499,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.26</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.27</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -3164,7 +3166,20 @@ function importDo() {
 }
 
 /* ---------- Toast ---------- */
-let tt; function toast(msg) { document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); clearTimeout(tt); tt = setTimeout(() => t.remove(), 2400); }
+let tt; function toast(msg, act, ms = 2400) {
+  document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  if (act) { const b = document.createElement('button'); b.className = 'toast-act'; b.type = 'button'; b.textContent = act.label; b.onclick = () => { t.remove(); act.run(); }; t.append(b); }
+  document.body.appendChild(t); clearTimeout(tt); tt = setTimeout(() => t.remove(), ms);
+}
+// Suppression sans fenêtre de confirmation : c'est fait tout de suite, avec « Annuler » pendant 6 secondes.
+function undoable(msg, change) {
+  const before = JSON.stringify(S); change(); document.querySelector('.overlay')?.remove(); save(); render(false);
+  const after = JSON.stringify(S);
+  toast(msg, { label: 'Annuler', run: () => {
+    if (JSON.stringify(S) !== after) return toast('Impossible d’annuler : autre chose a changé entre-temps');
+    S = JSON.parse(before); save(); render(false); toast('↩️ C’est revenu');
+  } }, 6000);
+}
 
 /* ---------- Événements ---------- */
 document.addEventListener('click', e => {
@@ -3201,17 +3216,17 @@ document.addEventListener('click', e => {
     case 'acc-add': return accModal();
     case 'acc-edit': return accModal(S.accounts.find(a => a.id === id));
     case 'acc-upd': return accUpdModal(S.accounts.find(a => a.id === id));
-    case 'acc-del': { const a = S.accounts.find(x => x.id === id); if (a && confirm(`Supprimer le compte « ${a.name} » et son historique ?`)) { S.accounts = S.accounts.filter(x => x !== a); S.goals.forEach(g => { if (g.account === a.id) delete g.account; }); document.querySelector('.overlay')?.remove(); save(); render(false); toast('Compte supprimé'); } return; }
+    case 'acc-del': { const a = S.accounts.find(x => x.id === id); if (a) undoable(`🗑️ Compte « ${a.name} » supprimé`, () => { S.accounts = S.accounts.filter(x => x !== a); S.goals.forEach(g => { if (g.account === a.id) delete g.account; }); }); return; }
     case 'ga': GA = k; return render(false);
     case 'add-tx': return expressModal('out');
     case 'quick-add': return quickSheet();
     case 'edit-tx': return txModal(S.tx.find(t => t.id === id));
     case 'add-rec': return recModal();
     case 'edit-rec': return recModal(S.recurring.find(r => r.id === id));
-    case 'del-rec': if (confirm('Arrêter ce paiement récurrent ? Les transactions déjà ajoutées restent.')) { S.recurring = S.recurring.filter(r => r.id !== id); document.querySelector('.overlay')?.remove(); save(); render(false); toast('🔁 Paiement récurrent arrêté'); } return;
+    case 'del-rec': undoable('🔁 Paiement arrêté (les montants déjà ajoutés restent)', () => { S.recurring = S.recurring.filter(r => r.id !== id); }); return;
     case 'add-workout': return workoutModal();
     case 'chal-new': return chalPicker();
-    case 'chal-drop': { const c = S.challenges.find(x => x.id === id); if (c && confirm(`Abandonner le défi « ${CHALS[c.tpl].title} » ?`)) { S.challenges = S.challenges.filter(x => x !== c); save(); render(false); } return; }
+    case 'chal-drop': { const c = S.challenges.find(x => x.id === id); if (c) undoable(`Défi « ${CHALS[c.tpl].title} » abandonné`, () => { S.challenges = S.challenges.filter(x => x !== c); }); return; }
     case 'theme': S.theme = k; save(); return render(false);
     case 'accent': if (k !== 'mono' && !needPro('colors')) return; S.accent = k; save(); return render(false);
     case 'pro': return proModal();
@@ -3222,11 +3237,11 @@ document.addEventListener('click', e => {
     case 'dash-move': { const d = dashOrder(), i = d.findIndex(b => b.id === id), j = i + (+k); if (j < 0 || j >= d.length) return; [d[i], d[j]] = [d[j], d[i]]; save(); return render(false); }
     case 'dash-reset': S.dash = Object.keys(DASH_BLOCKS).map(id => ({ id, on: true })); S.showQuote = true; save(); render(false); return toast('🏠 Accueil remis par défaut');
     case 'checkin': return checkinModal();
-    case 'del-workout': if (confirm('Supprimer cette séance ?')) { S.workouts = S.workouts.filter(w => w.id !== id); save(); render(false); } return;
-    case 'del-tx': if (confirm('Supprimer cette transaction ?')) { S.tx = S.tx.filter(t => t.id !== id); document.querySelector('.overlay')?.remove(); save(); render(false); } return;
+    case 'del-workout': undoable('🗑️ Séance supprimée', () => { S.workouts = S.workouts.filter(w => w.id !== id); }); return;
+    case 'del-tx': undoable('🗑️ Transaction supprimée', () => { S.tx = S.tx.filter(t => t.id !== id); }); return;
     case 'add-goal': return goalModal();
     case 'edit-goal': return goalModal(goal());
-    case 'del-goal': if (confirm('Supprimer cet objectif ?')) { S.goals = S.goals.filter(g => g.id !== id); save(); render(false); } return;
+    case 'del-goal': undoable('🗑️ Objectif supprimé', () => { S.goals = S.goals.filter(g => g.id !== id); }); return;
     case 'gst-toggle': { const g = goal(), x = g.steps.find(y => y.id === k), was = pct(g); x.done = !x.done; x.at = x.done ? today() : undefined; syncSteps(g); save(); render(false);
       if (x.done && pct(g) < 100) { const left = g.target - g.current; toast(`✅ ${x.t} · plus que ${left} étape${left > 1 ? 's' : ''}`); } celebrate(g, was); return; }
     case 'gst-del': { const g = goal(); g.steps = g.steps.filter(y => y.id !== k); if (!g.steps.length) { delete g.steps; delete g.kind; g.target = 1; g.current = 0; g.unit = ''; } else syncSteps(g); save(); return render(false); }
@@ -3234,7 +3249,7 @@ document.addEventListener('click', e => {
     case 'goal-step': { const g = goal(), was = pct(g); g.current = Math.max(0, Math.round((g.current + (+k) * (g.step || 1)) * 100) / 100); save(); render(false); celebrate(g, was); return; }
     case 'goal-set': return goalSetModal(goal());
     case 'add-habit': return habitModal();
-    case 'del-habit': if (confirm('Supprimer cette habitude et son historique ?')) { S.habits = S.habits.filter(h => h.id !== id); save(); render(false); } return;
+    case 'del-habit': undoable('🗑️ Habitude supprimée', () => { S.habits = S.habits.filter(h => h.id !== id); }); return;
     case 'hab-toggle': { const h = S.habits.find(x => x.id === id); if (h.log[d]) delete h.log[d]; else { h.log[d] = true; toast('+10 XP · ' + h.name); if (d === today() && S.habits.every(x => x.log[d])) toast('🔥 Journée parfaite ! Toutes tes habitudes sont faites.'); } save(); render(false); return; }
     case 'cal-export': return exportCalendar();
     case 'import-open': return importOpen();
