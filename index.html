@@ -587,7 +587,7 @@ html.light{--d-money:#087a54;--d-money-r:8,122,84;--d-sport:#c73a1d;--d-sport-r:
   .brand,.aside-foot,.streak-box{display:none}
   .nav{flex-direction:column;gap:3px;font-size:10px;padding:7px 2px;flex:1;min-width:0}
   .nav.on{box-shadow:none;background:transparent;color:var(--dc,var(--acc2))}
-  main{padding-top:calc(22px + env(safe-area-inset-top));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+  main{padding-top:calc(22px + env(safe-area-inset-top));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));padding-bottom:calc(190px + env(safe-area-inset-bottom))}
   .modal{margin-bottom:env(safe-area-inset-bottom)}
   .fab{display:grid;position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acc);place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4);z-index:41}
   .fab svg{width:24px;height:24px;stroke:var(--on-acc)}
@@ -1508,7 +1508,7 @@ function checkAchievements() {
 }
 function nextCele() {
   if (CELE_ON || !CELE_Q.length || document.querySelector('.overlay')) return;
-  CELE_ON = true; const [em, t, d] = CELE_Q.shift();
+  CELE_ON = true; const [em, t, d] = CELE_Q.shift(); buzz('success');
   const cf = document.createElement('div'); cf.className = 'confetti';
   const cols = ['#f59e0b', '#22c55e', '#60a5fa', '#f472b6', '#a78bfa', '#fde047'];
   cf.innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .4}s"></i>`).join('');
@@ -1667,7 +1667,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.27 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.28 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2277,12 +2277,13 @@ function syncExpress() { XS.amount = $('#x-amt')?.value ?? XS.amount; XS.label =
 function saveExpress(again) {
   syncExpress();
   const amount = Math.abs(parseNum(XS.amount));
-  if (!amount) { toast('Indique un montant'); $('#x-amt').focus(); return; }
+  if (!amount) { buzz('warning'); toast('Indique un montant'); $('#x-amt').focus(); return; }
   const cat = XS.cat || (XS.type === 'in' ? 'Autre revenu' : 'Autre'), label = XS.label.trim();
   S.tx.push({ id: uid(), type: XS.type, amount: Math.round(amount * 100) / 100, cat, label, date: XS.date });
   if (label && XS.picked) { const k = merchantKey(label); if (k) S.catRules[k] = cat; } // Boost retient ton choix
   FM = XS.date.slice(0, 7); save();
   const msg = `${XS.type === 'in' ? '💰 Revenu' : (CAT_EM[cat] || '🧾') + ' Dépense'} ajouté${XS.type === 'in' ? '' : 'e'} : ${eur(amount, amount % 1 ? 2 : 0)}${label ? ' · ' + label : ''}`;
+  buzz();
   if (again) { const keep = { date: XS.date }; render(false); expressModal(XS.type, keep); toast(msg); }
   else { closeExpress(); render(false); toast(msg); }
 }
@@ -2499,7 +2500,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.27</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.28</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2887,7 +2888,7 @@ function modal(title, body, onSubmit, cls = '') {
   document.body.appendChild(o); a11y(o);
   const close = () => o.remove();
   o.addEventListener('click', e => { if (e.target === o || e.target.hasAttribute('data-close')) close(); });
-  o.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (onSubmit(Object.fromEntries(new FormData(e.target))) !== false) { close(); save(); render(false); } });
+  o.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (onSubmit(Object.fromEntries(new FormData(e.target))) !== false) { buzz(); close(); save(); render(false); } });
   // Pas d'ouverture forcée des listes ni des sélecteurs d'heure ou de date (sur iPhone, ils s'ouvriraient tout seuls),
   // ni du clavier quand la fenêtre commence par des choix à toucher (data-nofocus).
   if (!o.querySelector('[data-nofocus]')) setTimeout(() => o.querySelector('input:not([type=radio]):not([type=checkbox]):not([type=time]):not([type=date])')?.focus(), 50);
@@ -3036,7 +3037,7 @@ function habitModal() {
   modal('Nouvelle habitude', `<div class="row2" style="grid-template-columns:80px 1fr"><div class="field"><label>Emoji</label><input class="inp" name="em" value="✅" maxlength="4" style="text-align:center"></div><div class="field"><label>Habitude</label><input class="inp" name="name" required placeholder="Ex. Boire 2 L d'eau"></div></div>`,
     f => { S.habits.push({ id: uid(), name: f.name.trim(), em: f.em.trim() || '✅', log: {} }); toast('✨ Habitude ajoutée'); }, 'dacc dom-habit');
 }
-function celebrate(g, was) { if (pct(g) === 100 && was < 100) toast('🏆 Objectif atteint ! Énorme !'); }
+function celebrate(g, was) { if (pct(g) === 100 && was < 100) { buzz('success'); toast('🏆 Objectif atteint ! Énorme !'); } }
 
 // Répartit un budget total entre les catégories, dans les proportions de base (arrondi à 5 €, total exact)
 function scaleBudgets(base, total) {
@@ -3166,6 +3167,8 @@ function importDo() {
 }
 
 /* ---------- Toast ---------- */
+// Petite vibration sur iPhone (Taptic Engine) ; sur Android, une vibration très courte.
+function buzz(kind = 'light') { try { if (WB?.haptic) WB.haptic({ kind })?.catch?.(() => { }); else if (!NATIVE && TOUCH) navigator.vibrate?.(kind === 'success' ? [12, 60, 12] : kind === 'warning' ? [20, 40, 20] : 8); } catch { } }
 let tt; function toast(msg, act, ms = 2400) {
   document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
   if (act) { const b = document.createElement('button'); b.className = 'toast-act'; b.type = 'button'; b.textContent = act.label; b.onclick = () => { t.remove(); act.run(); }; t.append(b); }
@@ -3173,7 +3176,7 @@ let tt; function toast(msg, act, ms = 2400) {
 }
 // Suppression sans fenêtre de confirmation : c'est fait tout de suite, avec « Annuler » pendant 6 secondes.
 function undoable(msg, change) {
-  const before = JSON.stringify(S); change(); document.querySelector('.overlay')?.remove(); save(); render(false);
+  const before = JSON.stringify(S); change(); buzz('medium'); document.querySelector('.overlay')?.remove(); save(); render(false);
   const after = JSON.stringify(S);
   toast(msg, { label: 'Annuler', run: () => {
     if (JSON.stringify(S) !== after) return toast('Impossible d’annuler : autre chose a changé entre-temps');
@@ -3250,7 +3253,7 @@ document.addEventListener('click', e => {
     case 'goal-set': return goalSetModal(goal());
     case 'add-habit': return habitModal();
     case 'del-habit': undoable('🗑️ Habitude supprimée', () => { S.habits = S.habits.filter(h => h.id !== id); }); return;
-    case 'hab-toggle': { const h = S.habits.find(x => x.id === id); if (h.log[d]) delete h.log[d]; else { h.log[d] = true; toast('+10 XP · ' + h.name); if (d === today() && S.habits.every(x => x.log[d])) toast('🔥 Journée parfaite ! Toutes tes habitudes sont faites.'); } save(); render(false); return; }
+    case 'hab-toggle': { const h = S.habits.find(x => x.id === id); if (h.log[d]) delete h.log[d]; else { h.log[d] = true; buzz('select'); toast('+10 XP · ' + h.name); if (d === today() && S.habits.every(x => x.log[d])) { buzz('success'); toast('🔥 Journée parfaite ! Toutes tes habitudes sont faites.'); } } save(); render(false); return; }
     case 'cal-export': return exportCalendar();
     case 'import-open': return importOpen();
     case 'imp-close': return importClose();
