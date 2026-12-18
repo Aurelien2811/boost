@@ -584,9 +584,20 @@ html.light{--d-money:#087a54;--d-money-r:8,122,84;--d-sport:#c73a1d;--d-sport-r:
   .modal{margin-bottom:env(safe-area-inset-bottom)}
   .fab{display:grid;position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acc);place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4);z-index:41}
   .fab svg{width:24px;height:24px;stroke:var(--on-acc)}
-  .tx .icon-btn{opacity:1}
+  .tx .icon-btn{display:none}
   .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 }
+/* Ergonomie tactile : zones à toucher d'au moins 44 px, sans changer le dessin */
+@media (pointer:coarse){
+  .icon-btn,.link,.chip{position:relative}
+  .chip::after{content:'';position:absolute;inset:-5px 0}
+  .icon-btn::after{content:'';position:absolute;inset:-7px}
+  .link::after{content:'';position:absolute;inset:-13px -6px}
+  .htable{border-spacing:5px}.htable .cell{min-width:32px}
+}
+.card:has(.htable){background:var(--card)}
+.htable th:first-child,.htable td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:-6px 0 0 var(--card),6px 0 0 var(--card)}
+@media (max-width:640px){.htable{min-width:0}.htable td:first-child{padding-right:4px;font-size:19px}.htable .hn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 @media (max-width:480px){.row2.keep2{grid-template-columns:1fr 1fr;gap:10px}.keep2 .field{margin-bottom:8px}.kpis>.kpi{padding:15px 16px}.kpis.k3>.kpi{padding:14px 12px}.kpis.k3 .val{font-size:22px}.kpis.k3 .lbl{font-size:12px}.kpis.k3 .delta{font-size:10.5px;padding:3px 6px;white-space:nowrap}.row2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -715,6 +726,7 @@ function demo() {
 }
 // ?demo : démo jouable (page de présentation). Données d'exemple en mémoire, rien n'est lu ni écrit sur l'appareil.
 const DEMO = /[?&]demo\b/.test(location.search);
+const TOUCH = matchMedia('(pointer:coarse)').matches;   // écran tactile
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();   // appli de l'App Store (Capacitor)
 const store = (() => { try { if (DEMO) throw 0; const t = '__t'; localStorage.setItem(t, t); localStorage.removeItem(t); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v }; } })();
 const FIRST = !DEMO && !store.getItem(KEY);
@@ -1648,7 +1660,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.23 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.24 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2480,12 +2492,13 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.23</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.24</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
 let A11Y_N = 0;
 function a11y(root = document) {
+  root.querySelectorAll('div[data-act]:not([role]), span[data-act]:not([role])').forEach(e => { e.setAttribute('role', 'button'); e.tabIndex = 0; });
   root.querySelectorAll('.field').forEach(f => { const l = f.querySelector(':scope > label'); if (!l || l.htmlFor) return;
     const c = f.querySelector('input:not([type=radio]):not([type=checkbox]):not([type=hidden]), select, textarea'); if (!c) return;
     if (!c.id) c.id = 'fld' + (++A11Y_N); l.htmlFor = c.id; });
@@ -2501,9 +2514,11 @@ function render(anim = true) {
   applyTheme();
   if (!FIRST_PENDING) checkAchievements();
   renderNav();
+  const hx = document.querySelector('.scroll-x:has(.htable)'), hRight = hx ? hx.scrollWidth - hx.scrollLeft - hx.clientWidth : 0;
   const html = { dashboard: vDashboard, bilan: vBilan, finances: vFinances, sport: vSport, goals: vGoals, habits: vHabits, settings: vSettings, help: vHelp }[view]();
   $('#main').innerHTML = `<div class="vw ${VIEW_DOM[view] || ''} ${anim ? 'view' : ''}">${html}</div>`;
   if (view === 'settings') fillSnaps();
+  const hx2 = document.querySelector('.scroll-x:has(.htable)'); if (hx2) hx2.scrollLeft = hx2.scrollWidth - hx2.clientWidth - hRight;
   a11y($('#main'));
 }
 function go(v) { if (v === 'bilan' && view !== 'bilan') BW = weekStart(today()); view = v; try { history.replaceState(null, '', v === 'dashboard' ? location.pathname + location.search : '#' + v); } catch {} render(); scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -2554,7 +2569,8 @@ function vDashboard() {
     <div style="position:relative;width:100%;max-width:640px"><div class="only-m" style="position:absolute;top:-4px;right:0;display:flex;gap:4px"><button class="icon-btn" data-act="go" data-v="help" aria-label="Aide">${ic('help')}</button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Réglages">${ic('gear')}</button></div><p class="eyebrow">${dateLong}</p><h1>Bonjour ${esc(S.name)} 👋</h1>${S.showQuote === false ? '' : `<p class="quote">« ${q} »</p>`}</div>
     ${dayBand(s, done, tot)}
   </header>
-${dashOrder().filter(b => b.on).map(b => B[b.id]()).join('\n')}`;
+${dashOrder().filter(b => b.on).map(b => B[b.id]()).join('\n')}
+  <div style="text-align:center;margin:8px 0 4px"><button class="link" data-act="dash-custom">Choisir ce qui s’affiche ici</button></div>`;
 }
 // Argent : plein tant qu'on suit le rythme du mois. Loyer et abonnements sont comptés d'avance,
 // le reste du budget se débloque jour après jour ; on se vide seulement en dépensant plus vite que ça.
@@ -2777,9 +2793,9 @@ function vHabits() {
     <div class="card"><div class="card-h"><h3>Aujourd'hui</h3></div>${S.habits.map(habRow).join('') || '<div class="empty">Ajoute ta première habitude.</div>'}</div>
     <div class="card"><div class="card-h"><h3>Sur 30 jours</h3></div>${S.habits.map(h => `<div class="prog-row"><div class="t"><span>${h.em || '✅'} ${esc(h.name)}</span><span class="num">${rate(h)}% · record série ${bestStreak(h)} j</span></div><div class="bar"><i style="width:${rate(h)}%"></i></div></div>`).join('') || '<div class="empty">—</div>'}</div>
   </section>
-  <div class="card"><div class="card-h"><h3>14 derniers jours</h3><span class="mut" style="font-size:13px">Clique une case pour cocher</span></div>
+  <div class="card"><div class="card-h"><h3>14 derniers jours</h3><span class="mut" style="font-size:13px">${TOUCH ? 'Touche' : 'Clique'} une case pour cocher</span></div>
     <div class="scroll-x"><table class="htable"><tr><th></th>${days.map(d => `<th>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}<br>${+d.slice(8)}</th>`).join('')}<th></th></tr>
-    ${S.habits.map(h => `<tr><td>${h.em || '✅'} ${esc(h.name)}</td>${days.map(d => `<td><button class="cell ${h.log[d] ? 'on' : ''} ${d === today() ? 'today' : ''}" data-act="hab-toggle" data-id="${h.id}" data-d="${d}" title="${d}" aria-pressed="${!!h.log[d]}" aria-label="${esc(h.name)}, ${fdate(d, { weekday: 'long', day: 'numeric', month: 'long' })}"></button></td>`).join('')}<td><button class="icon-btn" data-act="del-habit" data-id="${h.id}" title="Supprimer">${ic('x')}</button></td></tr>`).join('')}
+    ${S.habits.map(h => `<tr><td title="${esc(h.name)}">${h.em || '✅'}<span class="hn"> ${esc(h.name)}</span></td>${days.map(d => `<td><button class="cell ${h.log[d] ? 'on' : ''} ${d === today() ? 'today' : ''}" data-act="hab-toggle" data-id="${h.id}" data-d="${d}" title="${d}" aria-pressed="${!!h.log[d]}" aria-label="${esc(h.name)}, ${fdate(d, { weekday: 'long', day: 'numeric', month: 'long' })}"></button></td>`).join('')}<td><button class="icon-btn" data-act="del-habit" data-id="${h.id}" title="Supprimer">${ic('x')}</button></td></tr>`).join('')}
     </table></div></div>`;
 }
 function bestStreak(h) { const ds = Object.keys(h.log).filter(d => h.log[d]).sort(); let best = 0, cur = 0, prev = null; ds.forEach(d => { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; }); return best; }
@@ -3197,6 +3213,7 @@ document.addEventListener('click', e => {
     case 'pro-manage': SKB?.manage(); return;
     case 'pro-restore': (async () => { try { PRO.apple = await SKB.restore(); proSave(); } catch { } render(false); toast(appleOk() ? '✓ Abonnement retrouvé' : 'Aucun abonnement Boost Pro sur ce compte Apple'); })(); return;
     case 'pro-off': if (confirm('Retirer la clé Pro de cet appareil ? Tu pourras la remettre plus tard.')) { const k0 = PRO.key, i0 = PRO.inst; PRO = { trial: PRO.trial }; proSave(); if (k0 && i0) lsLicence('deactivate', { license_key: k0, instance_id: i0 }).catch(() => {}); render(false); } return;
+    case 'dash-custom': { go('settings'); const c = [...document.querySelectorAll('#main .card')].find(x => x.querySelector('h3')?.textContent.includes('Ton Accueil')); setTimeout(() => c?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return; }
     case 'dash-move': { const d = dashOrder(), i = d.findIndex(b => b.id === id), j = i + (+k); if (j < 0 || j >= d.length) return; [d[i], d[j]] = [d[j], d[i]]; save(); return render(false); }
     case 'dash-reset': S.dash = Object.keys(DASH_BLOCKS).map(id => ({ id, on: true })); S.showQuote = true; save(); render(false); return toast('🏠 Accueil remis par défaut');
     case 'checkin': return checkinModal();
