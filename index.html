@@ -165,6 +165,7 @@ html.big .cats{grid-template-columns:repeat(3,1fr)}html.big .cats button{min-wid
 .goal h4{font-size:17px;letter-spacing:-.01em}
 .goal-num{color:var(--mut);font-size:14px}.goal-num b{color:var(--txt);font-size:22px;letter-spacing:-.02em}
 .goal-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.goal .auto-note{font-size:12.5px;color:var(--mut);padding:9px 11px;border-radius:10px;border:1px dashed var(--line2)}
 .goal .pace{font-size:12px;color:var(--mut);background:rgba(var(--fg),.04);padding:8px 10px;border-radius:10px}
 .eta{font-size:12px;padding:8px 10px;border-radius:10px;line-height:1.45}
 .eta.ok{background:rgba(34,197,94,.08);color:#86efac}.eta.late{background:rgba(245,158,11,.09);color:#fcd34d}.eta.na{background:rgba(var(--fg),.04);color:var(--mut)}
@@ -799,7 +800,7 @@ function sanitize() {
   const days = (o, keep = obj) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([k, v]) => DAY_RE.test(k) && keep(v)));
   const num = (v, d = 0) => isFinite(+v) && v !== null && v !== '' ? +v : d, str = (v, d = '') => typeof v === 'string' ? v : v == null ? d : String(v);
   S.tx = arr(S.tx); S.workouts = arr(S.workouts); S.recurring = arr(S.recurring); S.accounts = arr(S.accounts); S.challenges = arr(S.challenges);
-  S.goals = arr(S.goals).map(g => { g.id ??= uid(); g.title = str(g.title, 'Objectif'); if (g.steps != null && !Array.isArray(g.steps)) delete g.steps; if (g.steps) g.steps = g.steps.filter(obj); if (g.deadline && !DAY_RE.test(g.deadline)) delete g.deadline; return g; });
+  S.goals = arr(S.goals).map(g => { g.id ??= uid(); g.title = str(g.title, 'Objectif'); if (g.steps != null && !Array.isArray(g.steps)) delete g.steps; if (g.steps) g.steps = g.steps.filter(obj); if (g.deadline && !DAY_RE.test(g.deadline)) delete g.deadline; if (g.auto && !GOAL_AUTO[g.auto]) delete g.auto; if (g.from && !DAY_RE.test(g.from)) delete g.from; return g; });
   S.habits = arr(S.habits).map(h => { h.id ??= uid(); h.name = str(h.name, 'Habitude'); h.log = days(h.log, v => !!v); if (Array.isArray(h.days)) { h.days = [...new Set(h.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(); if (!h.days.length || h.days.length === 7) delete h.days; } else delete h.days; return h; });
   S.workouts = S.workouts.filter(w => DAY_RE.test(w.date)).map(w => { w.id ??= uid(); if (!WTYPES[w.type]) w.type = 'Autre'; w.duration = Math.max(0, num(w.duration)); w.distance = Math.max(0, num(w.distance)); w.feel = clamp(Math.round(num(w.feel, 3)), 1, 5); return w; });
   S.checkins = Object.fromEntries(Object.entries(days(S.checkins)).filter(([, c]) => isFinite(+c.sleep) && +c.sleep > 0).map(([d, c]) => [d, { ...c, sleep: clamp(+c.sleep, 0, 24), energy: clamp(Math.round(num(c.energy, 3)), 1, 5), mood: clamp(Math.round(num(c.mood, 3)), 1, 5) }]));
@@ -1684,6 +1685,7 @@ const FAQ = [
   ['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».'],
   ['Comment corriger ou supprimer une dépense ?', 'Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.'],
   ['Comment noter mon loyer ou mon salaire chaque mois ?', 'Finances → Paiements récurrents → « + Ajouter ». Indique le montant et le jour du prélèvement (par exemple le 5 du mois) : Boost l’ajoute tout seul ce jour-là, chaque mois, et le compte dans ta prévision. Touche un paiement pour changer son montant ou sa date, ou pour l’arrêter.'],
+  ['Je ne veux pas mettre à jour mon objectif à la main.', 'Dans l’objectif, choisis un « Suivi automatique » : kilomètres, séances ou minutes de sport, ou argent mis de côté. Il avance tout seul à chaque séance ou opération notée, à partir de la date que tu choisis.'],
   ['Mon habitude n’est pas quotidienne (sport 3 fois par semaine…).', 'Habitudes → touche son icône dans le tableau « 14 derniers jours » → choisis ses jours dans « Quels jours ? ». Les autres jours sont des jours de repos : ils sont hachurés et ne cassent pas ta série.'],
   ['Je voudrais une catégorie qui n’existe pas (animaux, enfants…).', 'Réglages → <b>Catégories de dépenses</b> → Nouvelle catégorie : un nom, un emoji, une couleur. Elle apparaît ensuite dans l’ajout rapide, les budgets, les graphiques et l’import. Si tu la supprimes, ses opérations passent dans « Autre ».'],
   ['Une catégorie est mal devinée à l’import.', 'Change-la dans l’aperçu : Boost applique ton choix aux lignes du même marchand et s’en souviendra. Tu peux effacer ces règles dans Réglages.'],
@@ -1700,7 +1702,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.36 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.37 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2569,7 +2571,7 @@ function eta(g) {
   let perDay = 0, src = '';
   if (first && last && daysBetween(first[0], last[0]) >= 7 && last[1] > first[1]) { perDay = (last[1] - first[1]) / Math.max(daysBetween(first[0], today()), 1); src = 'à ton rythme actuel'; }
   else if (g.area === 'finance' && /€/.test(g.unit || '') && avgSavings() > 0) { perDay = avgSavings() / 30.4; src = `avec ton épargne moyenne (${eur(avgSavings())}/mois)`; }
-  if (!perDay) return { cls: 'na', html: `⏳ Mets-le à jour régulièrement : Boost estimera ta date d'arrivée.` };
+  if (!perDay) return g.auto ? null : { cls: 'na', html: `⏳ Mets-le à jour régulièrement : Boost estimera ta date d'arrivée.` };
   const days = Math.ceil(rest / perDay);
   if (days > 3650) return { cls: 'late', html: `🐢 ${src[0].toUpperCase() + src.slice(1)}, il faudrait plus de 10 ans. Accélère le rythme !` };
   const date = addDays(today(), days);
@@ -2615,7 +2617,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.36</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.37</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2633,7 +2635,7 @@ function a11y(root = document) {
   root.querySelectorAll('.blk [data-act=dash-move]').forEach(b => { const n = b.closest('.blk').querySelector('.nm')?.textContent; if (n) b.setAttribute('aria-label', `${+b.dataset.k < 0 ? 'Monter' : 'Descendre'} « ${n} »`); });
 }
 function render(anim = true) {
-  migrate(); syncCats();
+  migrate(); syncCats(); syncAutoGoals();
   applyTheme();
   if (!FIRST_PENDING) checkAchievements();
   renderNav();
@@ -2909,7 +2911,7 @@ function vGoals() {
       <div><div class="bar"><i style="width:${p}%"></i></div><div class="goal-foot" style="margin-top:7px"><span class="num">${p}%</span><span>${daysLeft(g)}</span></div></div>
       ${pace(g) ? `<div class="pace">${pace(g)}</div>` : ''}
       ${(e => e ? `<div class="eta ${e.cls}">${e.html}</div>` : '')(eta(g))}
-      ${g.steps ? stepsList(g) : `<div class="step"><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="-1">− ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="1">+ ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-set" data-id="${g.id}">Valeur…</button></div>`}
+      ${g.auto && !g.steps ? `<div class="auto-note">⚡ Avance tout seul : ${GOAL_AUTO[g.auto]?.l.toLowerCase()}${g.from ? ` depuis le ${fdate(g.from, { day: 'numeric', month: 'long' })}` : ''}</div>` : g.steps ? stepsList(g) : `<div class="step"><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="-1">− ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-step" data-id="${g.id}" data-k="1">+ ${fmt(g.step || 1)}</button><button class="btn btn-g" data-act="goal-set" data-id="${g.id}">Valeur…</button></div>`}
     </div>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🎯</div>Aucun objectif ici. Fixe-toi un cap !</div>`}${badgesSection()}`;
 }
 
@@ -3106,21 +3108,36 @@ function workoutModal() {
     }, 'dacc dom-sport');
 }
 function goalKind() { const f = document.querySelector('.overlay form'); if (!f || !f.kind) return; const st = f.kind.value === 'steps'; f.classList.toggle('k-steps', st);
-  f.querySelectorAll('.only-num input,.only-num select').forEach(i => i.disabled = st); f.querySelectorAll('.only-steps textarea').forEach(i => i.disabled = !st); }
-document.addEventListener('change', e => { if (e.target.name === 'kind' && e.target.form?.querySelector('[name=steps]')) goalKind(); });
+  f.querySelectorAll('.only-num input,.only-num select').forEach(i => i.disabled = st); f.querySelectorAll('.only-steps textarea').forEach(i => i.disabled = !st);
+  const au = !st && !!f.auto?.value; if (f.current) f.current.disabled = st || au; const fr = f.querySelector('.only-auto'); if (fr) fr.style.display = au ? '' : 'none'; f.querySelectorAll('.only-manual').forEach(x => x.style.display = au ? 'none' : ''); if (f.account) f.account.disabled = st || au; }
+document.addEventListener('change', e => { if ((e.target.name === 'kind' || e.target.name === 'auto') && e.target.form?.querySelector('[name=steps]')) { goalKind(); if (e.target.name === 'auto' && e.target.value && !e.target.form.unit.value) e.target.form.unit.value = GOAL_AUTO[e.target.value].unit; } });
 // Idées pour un premier objectif : un appui remplit tout le formulaire
 const endOf = k => { const d = new Date(); return k === 'y' ? `${d.getFullYear()}-12-31` : `${curMonth()}-${String(daysInMonth(curMonth())).padStart(2, '0')}`; };
+// Objectifs qui avancent tout seuls, à partir de tes séances ou de tes comptes (du jour « from » à l'échéance)
+const wIn = (a, b) => S.workouts.filter(w => w.date >= a && w.date <= b);
+const GOAL_AUTO = {
+  km: { l: 'Kilomètres de sport (toutes séances)', unit: 'km', v: (a, b) => wIn(a, b).reduce((x, w) => x + (+w.distance || 0), 0) },
+  run: { l: 'Kilomètres de course à pied', unit: 'km', v: (a, b) => wIn(a, b).filter(w => w.type === 'Course').reduce((x, w) => x + (+w.distance || 0), 0) },
+  sessions: { l: 'Nombre de séances de sport', unit: 'séances', v: (a, b) => wIn(a, b).length },
+  minutes: { l: 'Minutes de sport', unit: 'min', v: (a, b) => wIn(a, b).reduce((x, w) => x + (+w.duration || 0), 0) },
+  saved: { l: 'Argent mis de côté (revenus − dépenses)', unit: '€', v: (a, b) => Math.max(0, S.tx.filter(t => t.date >= a && t.date <= b).reduce((x, t) => x + (t.type === 'in' ? t.amount : -t.amount), 0)) },
+};
+function syncAutoGoals(quiet) {
+  S.goals.forEach(g => { if (!g.auto || g.steps || !GOAL_AUTO[g.auto]) return;
+    const v = Math.round(GOAL_AUTO[g.auto].v(g.from || S.since || today(), g.deadline || '9999-12-31') * 100) / 100;
+    if (v !== g.current) { const was = pct(g); g.current = v; if (!quiet) celebrate(g, was); } });
+}
 const GOAL_IDEAS = [
-  { em: '🏃', title: 'Courir 100 km', area: 'sport', target: 100, unit: 'km', step: 5, dl: 'y' },
-  { em: '💪', title: '12 séances ce mois-ci', area: 'sport', target: 12, unit: 'séances', step: 1, dl: 'm' },
-  { em: '💰', title: 'Épargner 1 000 €', area: 'finance', target: 1000, unit: '€', step: 50, dl: 'y' },
+  { em: '🏃', title: 'Courir 100 km', area: 'sport', target: 100, unit: 'km', step: 5, dl: 'y', auto: 'run' },
+  { em: '💪', title: '12 séances ce mois-ci', area: 'sport', target: 12, unit: 'séances', step: 1, dl: 'm', auto: 'sessions' },
+  { em: '💰', title: 'Épargner 1 000 €', area: 'finance', target: 1000, unit: '€', step: 50, dl: 'y', auto: 'saved' },
   { em: '📚', title: 'Lire 12 livres', area: 'pro', target: 12, unit: 'livres', step: 1, dl: 'y' },
   { em: '🚀', title: 'Lancer mon projet', area: 'pro', steps: 'Définir l’idée en une phrase\nFaire une première version\nLa montrer à 5 personnes\nAméliorer avec leurs retours' },
 ];
 function goalIdea(i) {
   const x = GOAL_IDEAS[i], f = document.querySelector('.overlay form'); if (!x || !f) return;
   f.kind.value = x.steps ? 'steps' : 'num'; f.area.value = x.area; f.title.value = x.title;
-  if (x.steps) f.steps.value = x.steps; else { f.current.value = 0; f.target.value = x.target; f.unit.value = x.unit; f.step.value = x.step; }
+  if (x.steps) f.steps.value = x.steps; else { f.current.value = 0; f.target.value = x.target; f.unit.value = x.unit; f.step.value = x.step; if (f.auto) { f.auto.value = x.auto || ''; f.from.value = x.dl === 'm' ? curMonth() + '-01' : today(); } }
   f.deadline.value = x.dl ? endOf(x.dl) : ''; goalKind();
   f.querySelectorAll('[data-gi]').forEach(b => b.classList.toggle('on', +b.dataset.gi === i));
 }
@@ -3138,15 +3155,18 @@ function goalModal(g) {
     <div class="row2 only-num"><div class="field"><label>Où j'en suis</label><input class="inp num" name="current" type="number" step="any" value="${e.current}" required></div>
     <div class="field"><label>Cible</label><input class="inp num" name="target" type="number" step="any" min="0.01" value="${e.target}" required></div></div>
     <div class="row2 only-num"><div class="field"><label>Unité</label><input class="inp" name="unit" value="${esc(e.unit)}" placeholder="km, €, livres, %…"></div>
-    <div class="field"><label>Ajouté à chaque appui sur +</label><input class="inp num" name="step" type="number" step="any" min="0.01" value="${e.step || 1}"></div></div>
+    <div class="field only-manual"><label>Ajouté à chaque appui sur +</label><input class="inp num" name="step" type="number" step="any" min="0.01" value="${e.step || 1}"></div></div>
+    <div class="field only-num"><label>Suivi automatique</label><select class="inp" name="auto"><option value="">Non, je mets à jour à la main</option>${Object.entries(GOAL_AUTO).map(([k, a]) => `<option value="${k}" ${e.auto === k ? 'selected' : ''}>⚡ ${a.l}</option>`).join('')}</select></div>
+    <div class="field only-num only-auto"><label>Compter à partir du</label><input class="inp" name="from" type="date" value="${e.from || today()}"></div>
     <div class="field"><label>Échéance</label><input class="inp" name="deadline" type="date" value="${e.deadline || ''}"></div>
-    ${S.accounts.length ? `<div class="field only-num"><label>Lié à un compte (avance tout seul)</label><select class="inp" name="account"><option value="">— Aucun —</option>${S.accounts.map(a => `<option value="${a.id}" ${e.account === a.id ? 'selected' : ''}>${ACC_TYPES[a.type]?.em || ''} ${esc(a.name)}</option>`).join('')}</select></div>` : ''}`,
+    ${S.accounts.length ? `<div class="field only-num only-manual"><label>Lié à un compte (avance tout seul)</label><select class="inp" name="account"><option value="">— Aucun —</option>${S.accounts.map(a => `<option value="${a.id}" ${e.account === a.id ? 'selected' : ''}>${ACC_TYPES[a.type]?.em || ''} ${esc(a.name)}</option>`).join('')}</select></div>` : ''}`,
     f => { if (f.kind === 'steps') { const lines = f.steps.split('\n').map(x => x.trim()).filter(Boolean); if (!lines.length) { toast('Ajoute au moins une étape'); return false; }
         const old = g?.steps || [], steps = lines.map(t => { const o = old.find(x => x.t === t); return o || { id: uid(), t, done: false }; });
         const d = { area: f.area, title: f.title.trim(), deadline: f.deadline, steps }; delete d.account;
-        if (g) { Object.assign(g, d); delete g.account; } else { g = { id: uid(), ...d }; S.goals.push(g); toast('🎯 Objectif créé : coche les étapes au fur et à mesure'); } syncSteps(g); return; }
+        if (g) { Object.assign(g, d); delete g.account; delete g.auto; delete g.from; } else { g = { id: uid(), ...d }; S.goals.push(g); toast('🎯 Objectif créé : coche les étapes au fur et à mesure'); } syncSteps(g); return; }
       if (g?.steps) { delete g.steps; delete g.kind; }
-      const d = { area: f.area, title: f.title.trim(), current: +f.current, target: +f.target, unit: f.unit.trim(), step: +f.step || 1, deadline: f.deadline, account: f.account || undefined }; if (d.account) { const a = S.accounts.find(x => x.id === d.account); if (a) d.current = Math.abs(accVal(a) ?? d.current); } if (g) Object.assign(g, d); else { S.goals.push({ id: uid(), ...d }); toast('🎯 Objectif créé'); } });
+      const d = { area: f.area, title: f.title.trim(), current: +f.current, target: +f.target, unit: f.unit.trim(), step: +f.step || 1, deadline: f.deadline, account: f.account || undefined, auto: GOAL_AUTO[f.auto] ? f.auto : undefined, from: GOAL_AUTO[f.auto] && DAY_RE.test(f.from) ? f.from : undefined }; if (d.auto) delete d.account; if (d.account) { const a = S.accounts.find(x => x.id === d.account); if (a) d.current = Math.abs(accVal(a) ?? d.current); } if (g) { Object.assign(g, d); for (const k of ['account', 'auto', 'from']) if (d[k] === undefined) delete g[k]; } else S.goals.push({ id: uid(), ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) });
+      syncAutoGoals(true); if (!g) toast(d.auto ? '🎯 Objectif créé : il avance tout seul' : '🎯 Objectif créé'); });
   goalKind();
 }
 const GOPEN = {};
