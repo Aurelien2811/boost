@@ -1714,6 +1714,7 @@ const FAQ = [
   ['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».'],
   ['Comment corriger ou supprimer une dépense ?', 'Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.'],
   ['Comment noter mon loyer ou mon salaire chaque mois ?', 'Finances → Paiements récurrents → « + Ajouter ». Indique le montant et le jour du prélèvement (par exemple le 5 du mois) : Boost l’ajoute tout seul ce jour-là, chaque mois, et le compte dans ta prévision. Touche un paiement pour changer son montant ou sa date, ou pour l’arrêter.'],
+  ['Comment corriger une séance ?', 'Sport → « Dernières séances » : touche la séance pour changer l’activité, la date, la durée, la distance ou la note. La croix la supprime (tu peux annuler). « Voir plus » affiche tout ton historique.'],
   ['Où voir mes records de sport ?', 'Sport → carte « Tes records » : plus longue distance, plus longue séance, meilleure allure en course et meilleure semaine. Ils se calculent tout seuls, et Boost te prévient quand une séance en bat un.'],
   ['Je ne veux pas mettre à jour mon objectif à la main.', 'Dans l’objectif, choisis un « Suivi automatique » : kilomètres, séances ou minutes de sport, ou argent mis de côté. Il avance tout seul à chaque séance ou opération notée, à partir de la date que tu choisis.'],
   ['Mon habitude n’est pas quotidienne (sport 3 fois par semaine…).', 'Habitudes → touche son icône dans le tableau « 14 derniers jours » → choisis ses jours dans « Quels jours ? ». Les autres jours sont des jours de repos : ils sont hachurés et ne cassent pas ta série.'],
@@ -1732,7 +1733,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.38 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.39 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2647,7 +2648,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.38</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.39</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2871,6 +2872,7 @@ function vBudget() {
 }
 
 /* ---------- Vue : Sport ---------- */
+let WN = 12;
 function vSport() {
   const w0 = weekStart(today()), cur = weekStats(w0), prev = weekStats(addDays(w0, -7));
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(w0, -7 * (7 - i)));
@@ -2886,7 +2888,7 @@ function vSport() {
   const since = addDays(today(), -29), recent = S.workouts.filter(w => w.date >= since);
   const types = {}; recent.forEach(w => types[w.type] = (types[w.type] || 0) + 1);
   const tmax = Math.max(1, ...Object.values(types));
-  const list = [...S.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+  const all = [...S.workouts].sort((a, b) => b.date.localeCompare(a.date)), list = all.slice(0, WN);
   const sg = S.goals.filter(g => g.area === 'sport');
   return `
   <header class="top">
@@ -2910,8 +2912,8 @@ function vSport() {
   </section>
   ${recordsCard()}
   <section class="grid g-2-1">
-    <div class="card"><div class="card-h"><h3>Dernières séances</h3></div>
-      ${list.length ? list.map(w => `<div class="tx" style="cursor:default"><div class="ico" style="background:rgba(34,197,94,.12);font-size:18px">${WTYPES[w.type] || '💪'}</div><div class="info"><b>${esc(w.type)}${w.note ? ' · ' + esc(w.note) : ''}</b><span>${new Date(w.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · <span class="feel">${FEELS[(w.feel || 3) - 1]}</span></span></div><div class="amt num">${w.duration} min${+w.distance ? ` · ${fmt(w.distance)} km` : ''}</div><button class="icon-btn" data-act="del-workout" data-id="${w.id}" title="Supprimer">${ic('x')}</button></div>`).join('') : `<div class="empty"><div class="big">🏃</div>Note ta première séance : elle fera aussi avancer tes objectifs sport.</div>`}
+    <div class="card"><div class="card-h"><h3>Dernières séances</h3>${all.length > 12 ? `<span class="mut" style="font-size:13px">${all.length} au total</span>` : ''}</div>
+      ${list.length ? list.map(w => `<div class="tx" data-act="edit-workout" data-id="${w.id}" role="button" tabindex="0" aria-label="Modifier la séance ${esc(w.type)} du ${fdate(w.date)}"><div class="ico" style="background:rgba(34,197,94,.12);font-size:18px">${WTYPES[w.type] || '💪'}</div><div class="info"><b>${esc(w.type)}${w.note ? ' · ' + esc(w.note) : ''}</b><span>${new Date(w.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · <span class="feel">${FEELS[(w.feel || 3) - 1]}</span></span></div><div class="amt num">${w.duration} min${+w.distance ? ` · ${fmt(w.distance)} km` : ''}</div><button class="icon-btn" data-act="del-workout" data-id="${w.id}" title="Supprimer">${ic('x')}</button></div>`).join('') + (all.length > WN ? `<button class="btn btn-g" style="width:100%;margin-top:10px" data-act="w-more">Voir ${Math.min(12, all.length - WN)} séance${Math.min(12, all.length - WN) > 1 ? 's' : ''} de plus</button>` : '') : `<div class="empty"><div class="big">🏃</div>Note ta première séance : elle fera aussi avancer tes objectifs sport.</div>`}
     </div>
     <div class="card"><div class="card-h"><h3>Objectifs sport</h3><button class="link" data-act="add-goal">+ Ajouter</button></div>
       ${sg.length ? sg.map(g => `<div class="prog-row" style="--c:var(--sport)"><div class="t"><span>${esc(g.title)}</span><span class="num">${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit)}</span></div><div class="bar"><i style="width:${pct(g)}%"></i></div></div>`).join('') : '<div class="empty">Aucun objectif sport.</div>'}
@@ -3117,19 +3119,21 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-wd]'
 document.addEventListener('change', e => { if (e.target.name !== 'type' || !e.target.form?.duration) return; const i = e.target.form.duration;
   if (i.dataset.auto !== undefined && i.dataset.auto !== '') { i.value = lastDur(e.target.value); i.dataset.auto = '1'; } });
 document.addEventListener('input', e => { if (e.target.name === 'duration') e.target.dataset.auto = ''; });
-function workoutModal() {
-  const t0 = Object.keys(WTYPES)[0], d0 = lastDur(t0);
-  modal('Nouvelle séance', `
-    <div class="row2"><div class="field"><label>Activité</label><select class="inp" name="type">${Object.entries(WTYPES).map(([k, e]) => `<option value="${esc(k)}">${e} ${esc(k)}</option>`).join('')}</select></div>
-    <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${today()}" required></div></div>
+function workoutModal(e) {
+  const t0 = e?.type || Object.keys(WTYPES)[0], d0 = e ? +e.duration : lastDur(t0), f0 = e ? (e.feel || 3) - 1 : 3;
+  const ty = { ...WTYPES }; if (e && !ty[e.type]) ty[e.type] = '💪';
+  modal(e ? 'Modifier la séance' : 'Nouvelle séance', `
+    <div class="row2"><div class="field"><label>Activité</label><select class="inp" name="type">${Object.entries(ty).map(([k, em]) => `<option value="${esc(k)}" ${k === t0 ? 'selected' : ''}>${em} ${esc(k)}</option>`).join('')}</select></div>
+    <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${e ? e.date : today()}" max="${today()}" required></div></div>
     <div class="field" data-nofocus><label>Durée (min)</label><div class="chips" style="margin-bottom:8px">${[20, 30, 45, 60, 90].map(m => `<button type="button" class="chip ${m === d0 ? 'on' : ''}" data-wd="${m}">${m} min</button>`).join('')}</div>
-    <input class="inp num" name="duration" type="number" min="1" step="1" required placeholder="Ex. 45" inputmode="numeric" value="${d0}" data-auto="1" aria-label="Durée en minutes"></div>
+    <input class="inp num" name="duration" type="number" min="1" step="1" required placeholder="Ex. 45" inputmode="numeric" value="${d0}" ${e ? '' : 'data-auto="1"'} aria-label="Durée en minutes"></div>
     <div class="row2">
-    <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.01" placeholder="—" inputmode="decimal"></div><div></div></div>
+    <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.01" placeholder="—" inputmode="decimal" value="${+e?.distance ? e.distance : ''}"></div><div></div></div>
     <div class="field"><label>Ressenti</label></div>
-    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" aria-label="Ressenti : ${FEELS_T[i]}" id="f${i}" ${i === 3 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
-    <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m"></div>`,
+    <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" aria-label="Ressenti : ${FEELS_T[i]}" id="f${i}" ${i === f0 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
+    <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m" value="${esc(e?.note || '')}"></div>`,
     f => {
+      if (e) { Object.assign(e, { type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() }); toast('✏️ Séance modifiée'); return; }
       const w = { id: uid(), type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() };
       S.workouts.push(w);
       const g = feedGoals(w), nr = newRecords(w);
@@ -3426,6 +3430,8 @@ document.addEventListener('click', e => {
       return undoable(`🗑️ Catégorie « ${c.n} » supprimée${n ? ` · ${n} opération${n > 1 ? 's' : ''} rangée${n > 1 ? 's' : ''} dans Autre` : ''}`, () => { renameCat(c.n, 'Autre'); S.cats.splice(+k, 1); if (!S.cats.length) delete S.cats; }); }
     case 'del-rec': undoable('🔁 Paiement arrêté (les montants déjà ajoutés restent)', () => { S.recurring = S.recurring.filter(r => r.id !== id); }); return;
     case 'add-workout': return workoutModal();
+    case 'edit-workout': { const w = S.workouts.find(x => x.id === id); return w && workoutModal(w); }
+    case 'w-more': WN += 12; return render(false);
     case 'chal-new': return chalPicker();
     case 'chal-drop': { const c = S.challenges.find(x => x.id === id); if (c) undoable(`Défi « ${CHALS[c.tpl].title} » abandonné`, () => { S.challenges = S.challenges.filter(x => x !== c); }); return; }
     case 'theme': S.theme = k; save(); return render(false);
