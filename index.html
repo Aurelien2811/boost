@@ -579,6 +579,12 @@ html.light{--d-money:#087a54;--d-money-r:8,122,84;--d-sport:#c73a1d;--d-sport-r:
 .spark svg{width:100%;height:44px;display:block}
 .recs{display:flex;flex-direction:column}
 .rec{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ucat{display:flex;align-items:center;gap:10px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.ucat>i{width:10px;height:10px;border-radius:50%;flex:none}.ucat .em{font-size:18px}.ucat b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ucat .mut{font-size:12.5px}.ucat svg{width:16px;height:16px;stroke:var(--mut);flex:none}
+.pick-em,.pick-col{display:flex;flex-wrap:wrap;gap:6px}.pick-em label,.pick-col label{position:relative;cursor:pointer}.pick-em input,.pick-col input{position:absolute;opacity:0;pointer-events:none}
+.pick-em span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line2);font-size:20px}.pick-em input:checked+span{border-color:var(--txt);box-shadow:0 0 0 2px var(--txt) inset}
+.pick-col span{display:block;width:30px;height:30px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px var(--line2)}.pick-col input:checked+span{border-color:var(--card);box-shadow:0 0 0 2px var(--txt)}
+.pick-em input:focus-visible+span,.pick-col input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 .rec:last-child{border-bottom:0}.rec span{color:var(--mut)}.rec b{text-align:right}
 
 /* ---------- Responsive ---------- */
@@ -666,6 +672,7 @@ const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 
 const CATS_OUT = { Logement: '#e4e4e7', Courses: '#60a5fa', Transport: '#38bdf8', Restaurants: '#f472b6', Loisirs: '#a3e635', Santé: '#34d399', Abonnements: '#f59e0b', Shopping: '#fb7185', Autre: '#94a3b8' };
 const CATS_IN = ['Salaire', 'Freelance', 'Autre revenu'];
+const BASE_OUT = Object.keys(CATS_OUT); // catégories de base ; celles de l’utilisateur (S.cats) s’ajoutent avant « Autre »
 const AREAS = { sport: { label: 'Sport', color: 'var(--sport)', em: '🏃' }, pro: { label: 'Pro', color: 'var(--pro)', em: '🚀' }, finance: { label: 'Finance', color: 'var(--finance)', em: '💰' } };
 const WTYPES = { Course: '🏃', Muscu: '🏋️', Vélo: '🚴', Natation: '🏊', Marche: '🚶', 'Sport co': '⚽', Yoga: '🧘', Autre: '💪' };
 const FEELS = ['😫', '😕', '🙂', '😀', '🔥'], FEELS_T = ['Épuisant', 'Difficile', 'Correct', 'Bien', 'Au top'];
@@ -791,6 +798,9 @@ function sanitize() {
   S.checkins = Object.fromEntries(Object.entries(days(S.checkins)).filter(([, c]) => isFinite(+c.sleep) && +c.sleep > 0).map(([d, c]) => [d, { ...c, sleep: clamp(+c.sleep, 0, 24), energy: clamp(Math.round(num(c.energy, 3)), 1, 5), mood: clamp(Math.round(num(c.mood, 3)), 1, 5) }]));
   S.journal = days(S.journal);
   for (const k of ['reviews', 'catRules', 'subs']) if (!obj(S[k])) S[k] = {};
+  S.cats = arr(S.cats).map(c => ({ n: catName(c.n), em: str(c.em, '🏷️').slice(0, 8) || '🏷️', c: /^#[0-9a-f]{6}$/i.test(c.c) ? c.c : '#c084fc' }))
+    .filter((c, i, a) => c.n && ![...BASE_OUT, ...CATS_IN].some(k => k.toLowerCase() === c.n.toLowerCase()) && a.findIndex(x => x.n.toLowerCase() === c.n.toLowerCase()) === i).slice(0, 30);
+  if (!S.cats.length) delete S.cats;
   S.budgets = obj(S.budgets) ? Object.fromEntries(Object.entries(S.budgets).map(([k, v]) => [k, Math.max(0, num(v))])) : { ...DEFAULT_BUDGETS };
   S.recurring = S.recurring.filter(r => /^\d{4}-\d{2}$/.test(r.from) && isFinite(+r.amount)).map(r => { r.id ??= uid(); r.amount = Math.abs(+r.amount); r.day = clamp(Math.round(num(r.day, 1)), 1, 31); r.type = r.type === 'in' ? 'in' : 'out'; r.cat = str(r.cat, 'Autre'); if (!Array.isArray(r.done)) r.done = []; return r; });
   S.accounts = S.accounts.map(a => { a.id ??= uid(); a.name = str(a.name, 'Compte'); if (!ACC_TYPES[a.type]) a.type = 'autre'; a.hist = (Array.isArray(a.hist) ? a.hist : []).filter(h => Array.isArray(h) && DAY_RE.test(h[0]) && isFinite(+h[1])).map(h => [h[0], +h[1]]); return a; });
@@ -1660,6 +1670,7 @@ const FAQ = [
   ['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».'],
   ['Comment corriger ou supprimer une dépense ?', 'Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.'],
   ['Comment noter mon loyer ou mon salaire chaque mois ?', 'Finances → Paiements récurrents → « + Ajouter ». Indique le montant et le jour du prélèvement (par exemple le 5 du mois) : Boost l’ajoute tout seul ce jour-là, chaque mois, et le compte dans ta prévision. Touche un paiement pour changer son montant ou sa date, ou pour l’arrêter.'],
+  ['Je voudrais une catégorie qui n’existe pas (animaux, enfants…).', 'Réglages → <b>Catégories de dépenses</b> → Nouvelle catégorie : un nom, un emoji, une couleur. Elle apparaît ensuite dans l’ajout rapide, les budgets, les graphiques et l’import. Si tu la supprimes, ses opérations passent dans « Autre ».'],
   ['Une catégorie est mal devinée à l’import.', 'Change-la dans l’aperçu : Boost applique ton choix aux lignes du même marchand et s’en souviendra. Tu peux effacer ces règles dans Réglages.'],
   ['Puis-je avoir un widget ?', NATIVE ? 'Oui : appuie longuement sur l’écran d’accueil de l’iPhone, touche « Modifier » puis « Ajouter un widget », et choisis Boost.' : 'Oui, dans l’appli Boost de l’App Store. La version web ne peut pas créer de widget.'],
   ['Je n’ai pas trouvé ma réponse.', 'Toutes les questions fréquentes et le formulaire de contact sont sur aurelien2811.github.io/boost/aide.html.'],
@@ -1674,7 +1685,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.32 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.33 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2231,6 +2242,51 @@ function dashOrder() {
 
 /* ---------- Saisie express ---------- */
 const CAT_EM = { Logement: '🏠', Courses: '🛒', Transport: '🚗', Restaurants: '🍽️', Loisirs: '🎉', Santé: '💊', Abonnements: '📺', Shopping: '🛍️', Autre: '📦', Salaire: '💼', Freelance: '💻', 'Autre revenu': '💶' };
+// Catégories perso : fusionnées dans CATS_OUT / CAT_EM, donc visibles partout (ajout rapide, budgets, graphiques, import)
+const CAT_PAL = ['#c084fc', '#f97316', '#14b8a6', '#eab308', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+const CAT_EMS = ['🐾', '👶', '✈️', '🎁', '📚', '🏋️', '💇', '🔧', '🍷', '🎮', '🚲', '💡', '⛽', '🏦', '❤️', '🏷️'];
+const catName = v => String(v ?? '').replace(/[<>"&'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+function syncCats() {
+  const autre = CATS_OUT.Autre;
+  for (const k of Object.keys(CATS_OUT)) if (!BASE_OUT.includes(k)) { delete CATS_OUT[k]; delete CAT_EM[k]; }
+  delete CATS_OUT.Autre;
+  (S.cats || []).forEach(c => { CATS_OUT[c.n] = c.c; CAT_EM[c.n] = c.em; });
+  CATS_OUT.Autre = autre;
+}
+function catModal(i) {
+  const c = i != null ? S.cats?.[i] : null, used = new Set((S.cats || []).map(x => x.c));
+  const col = c?.c || CAT_PAL.find(x => !used.has(x)) || CAT_PAL[0], em = c?.em || '🏷️';
+  modal(c ? 'Modifier la catégorie' : 'Nouvelle catégorie', `
+    <div class="field"><label>Nom</label><input class="inp" name="n" maxlength="20" required placeholder="ex. Animaux, Enfants, Voyages" value="${esc(c?.n || '')}"></div>
+    <div class="field"><label>Emoji</label><div class="pick-em">${CAT_EMS.map(e => `<label><input type="radio" name="em" value="${e}" ${e === em ? 'checked' : ''}><span>${e}</span></label>`).join('')}</div></div>
+    <div class="field"><label>Couleur</label><div class="pick-col">${CAT_PAL.map(x => `<label><input type="radio" name="c" value="${x}" ${x === col ? 'checked' : ''} aria-label="Couleur ${x}"><span style="background:${x}"></span></label>`).join('')}</div></div>
+    ${c ? `<button type="button" class="btn btn-d" data-act="cat-del" data-k="${i}" style="margin-bottom:6px">Supprimer cette catégorie</button>` : ''}`, f => {
+    const n = catName(f.n);
+    if (!n) { toast('Donne un nom à ta catégorie'); return false; }
+    const taken = [...Object.keys(CATS_OUT), ...CATS_IN].some(k => k.toLowerCase() === n.toLowerCase() && k !== c?.n);
+    if (taken) { toast(`« ${n} » existe déjà`); return false; }
+    const nc = { n, em: CAT_EMS.includes(f.em) ? f.em : '🏷️', c: CAT_PAL.includes(f.c) ? f.c : col };
+    if (!c) { (S.cats ??= []).push(nc); toast(`${nc.em} Catégorie « ${n} » créée`); return; }
+    if (c.n !== n) renameCat(c.n, n);
+    S.cats[i] = nc; toast('✅ Catégorie modifiée');
+  });
+}
+// Renomme (ou, avec to = 'Autre', supprime) une catégorie perso dans toutes les données
+function renameCat(from, to) {
+  S.tx.forEach(t => { if (t.type === 'out' && t.cat === from) t.cat = to; });
+  S.recurring.forEach(r => { if (r.type === 'out' && r.cat === from) r.cat = to; });
+  for (const k in S.catRules) if (S.catRules[k] === from) S.catRules[k] = to;
+  if (S.budgets[from] != null) { if (to !== 'Autre') S.budgets[to] = S.budgets[from]; delete S.budgets[from]; }
+}
+function catsCard() {
+  const own = S.cats || [], n = c => S.tx.filter(t => t.type === 'out' && t.cat === c).length;
+  return `<div class="card">
+      <div class="card-h"><h3>🏷️ Catégories de dépenses</h3></div>
+      <p class="mut" style="font-size:13px;margin-bottom:10px">Ajoute tes propres catégories de dépenses : animaux, enfants, voyages… Elles apparaissent partout : ajout rapide, budgets, graphiques et import.</p>
+      ${own.map((c, i) => `<button type="button" class="ucat" data-act="cat-edit" data-k="${i}"><i style="background:${c.c}"></i><span class="em">${c.em}</span><b>${c.n}</b><span class="mut">${n(c.n)} opération${n(c.n) > 1 ? 's' : ''}</span>${ic('right')}</button>`).join('')}
+      <button type="button" class="btn btn-g" data-act="cat-add" style="margin-top:${own.length ? 10 : 0}px">${ic('plus')} Nouvelle catégorie</button>
+    </div>`;
+}
 function frequent(type) {
   const since = addDays(today(), -120), g = {};
   S.tx.filter(t => t.type === type && !t.rec && t.date >= since && t.label).forEach(t => {
@@ -2527,7 +2583,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.32</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.33</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2545,7 +2601,7 @@ function a11y(root = document) {
   root.querySelectorAll('.blk [data-act=dash-move]').forEach(b => { const n = b.closest('.blk').querySelector('.nm')?.textContent; if (n) b.setAttribute('aria-label', `${+b.dataset.k < 0 ? 'Monter' : 'Descendre'} « ${n} »`); });
 }
 function render(anim = true) {
-  migrate();
+  migrate(); syncCats();
   applyTheme();
   if (!FIRST_PENDING) checkAchievements();
   renderNav();
@@ -2883,6 +2939,7 @@ function vSettingsBody() {
       <div class="row2 keep2">${Object.keys(CATS_OUT).map(c => `<div class="field"><label>${CAT_EM[c] || ''} ${c}</label><input class="inp num" type="number" min="0" step="10" name="b_${c}" value="${S.budgets[c] || ''}"></div>`).join('')}</div>
       <button class="btn btn-p" type="submit">Enregistrer</button>
     </form>
+    ${catsCard()}
     ${lockCard()}
     ${healthCard()}
     <div class="card">
@@ -3271,6 +3328,10 @@ document.addEventListener('click', e => {
     case 'edit-tx': return txModal(S.tx.find(t => t.id === id));
     case 'add-rec': return recModal();
     case 'edit-rec': return recModal(S.recurring.find(r => r.id === id));
+    case 'cat-add': return catModal();
+    case 'cat-edit': return catModal(+k);
+    case 'cat-del': { const c = S.cats?.[+k]; if (!c) return; const n = S.tx.filter(t => t.type === 'out' && t.cat === c.n).length;
+      return undoable(`🗑️ Catégorie « ${c.n} » supprimée${n ? ` · ${n} opération${n > 1 ? 's' : ''} rangée${n > 1 ? 's' : ''} dans Autre` : ''}`, () => { renameCat(c.n, 'Autre'); S.cats.splice(+k, 1); if (!S.cats.length) delete S.cats; }); }
     case 'del-rec': undoable('🔁 Paiement arrêté (les montants déjà ajoutés restent)', () => { S.recurring = S.recurring.filter(r => r.id !== id); }); return;
     case 'add-workout': return workoutModal();
     case 'chal-new': return chalPicker();
