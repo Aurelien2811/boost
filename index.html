@@ -1674,7 +1674,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.31 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.32 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2338,6 +2338,22 @@ async function backupNow() {
   } catch (e) { if (e?.name === 'AbortError') return toast('Sauvegarde annulée'); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name; a.click(); done();
 }
+// Export des transactions pour Excel / Numbers / Google Sheets (format français : « ; » et virgule décimale)
+async function exportCsv(year) {
+  const list = S.tx.filter(t => !year || t.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) return toast('Aucune transaction à exporter');
+  const q = v => { v = String(v ?? ''); if (/^([=+@\t\r]|-(?![\d,]+$))/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const num = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+  const rows = [['Date', 'Libellé', 'Catégorie', 'Type', 'Montant (€)', 'Montant signé (€)', 'Note']]
+    .concat(list.map(t => [t.date.split('-').reverse().join('/'), t.label || '', t.cat, t.type === 'in' ? 'Revenu' : 'Dépense', num(t.amount), num(t.type === 'in' ? t.amount : -t.amount), t.note || '']));
+  const csv = '\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n'), name = `boost-transactions-${year || 'tout'}.csv`;
+  try {
+    const file = new File([csv], name, { type: 'text/csv' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Transactions Boost' }); return toast(`📊 ${list.length} transactions exportées`); }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click();
+  toast(`📊 ${list.length} transactions exportées`);
+}
 function backupDue() { const ev = S.backupEvery || 7, n = S.lastBackup ? (Date.now() - S.lastBackup) / 864e5 : null; const has = S.tx.length + S.workouts.length + Object.keys(S.checkins || {}).length >= 10; return has && (n === null || n >= ev); }
 function restoreData(d, label) {
   if (!d || !Array.isArray(d.tx) || !Array.isArray(d.goals) || !Array.isArray(d.habits)) return toast('❌ Fichier invalide');
@@ -2511,7 +2527,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.31</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.32</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2885,6 +2901,11 @@ function vSettingsBody() {
       <ol class="steps" style="margin-top:0;margin-bottom:12px"><li>Dans le menu de partage, choisis <b>« Enregistrer dans Fichiers »</b>.</li><li>Choisis <b>iCloud Drive</b> (crée un dossier « Boost » la première fois), puis <b>Enregistrer</b>.</li><li>Pour récupérer tes données : <b>Restaurer depuis un fichier</b> ci-dessous.</li></ol>
       <div class="field" style="margin-bottom:6px"><label>Me rappeler de sauvegarder</label><select class="inp" data-backup-every>${[[1, 'Chaque jour'], [3, 'Tous les 3 jours'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois']].map(([v, l]) => `<option value="${v}" ${(S.backupEvery || 7) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
+    ${S.tx.length ? `<div class="card">
+      <div class="card-h"><h3>📊 Exporter pour Excel</h3></div>
+      <p class="mut" style="font-size:13px;margin-bottom:12px">Tes transactions dans un fichier qui s’ouvre avec Excel, Numbers ou Google Sheets. Pratique pour tes impôts, un dossier de location ou tes propres calculs.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${[...new Set(S.tx.map(t => t.date.slice(0, 4)))].sort().reverse().slice(0, 2).map(y => `<button class="btn btn-g" data-act="csv" data-k="${y}">Année ${y}</button>`).join('')}<button class="btn btn-g" data-act="csv" data-k="">Tout l’historique</button></div>
+    </div>` : ''}
     <div class="card">
       <div class="card-h"><h3>🕒 Copies automatiques</h3><span class="mut" style="font-size:12px">sur cet appareil</span></div>
       <p class="mut" style="font-size:13px;margin-bottom:8px">Boost garde une copie par jour (14 jours) et une copie avant chaque import ou remise à zéro. Pratique en cas de fausse manip.</p>
@@ -3288,6 +3309,7 @@ document.addEventListener('click', e => {
     case 'clear-rules': if (confirm('Oublier toutes les catégories apprises lors des imports ?')) { S.catRules = {}; save(); render(false); toast('🧠 Catégories apprises oubliées'); } return;
     case 'nudge': if (v === 'recap') return openRecap(shiftMonth(curMonth(), -1)); if (v === 'year') return openYear(); if (v === 'patri') { FTAB = 'patri'; return go('finances'); } if (v === 'checkin') return checkinModal(); if (v === 'backup') return backupNow(); if (v === 'bilan-prev') { go('bilan'); BW = addDays(weekStart(today()), -7); return render(false); } return go(v);
     case 'backup': case 'export': return backupNow();
+    case 'csv': return exportCsv(k);
     case 'snap-restore': snapAll().then(all => { const x = (all || []).find(y => y.id === +id); if (x) restoreData(JSON.parse(x.data), `la copie du ${fdt(x.id)}`); }); return;
     case 'demo': if (confirm("Remplacer tes données par les données d'exemple ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).")) snapAdd('Avant données d’exemple').then(() => { const lb = S.lastBackup; S = demo(); S.lastBackup = lb; save(); render(); toast('✨ Données d\'exemple chargées'); }); return;
     case 'wipe': if (confirm('Tout effacer et repartir de zéro ?\n\nUne copie de tes données actuelles est gardée (Réglages → Copies automatiques).')) snapAdd('Avant remise à zéro').then(() => { S = { name: S.name, tx: [], goals: [], habits: [], workouts: [], recurring: [], budgets: S.budgets, reminders: S.reminders, lastBackup: S.lastBackup }; save(); render(); toast('Espace remis à zéro'); }); return;
