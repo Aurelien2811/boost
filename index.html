@@ -111,6 +111,9 @@ html.big .cats{grid-template-columns:repeat(3,1fr)}html.big .cats button{min-wid
 /* ---------- Charts ---------- */
 .chart svg{width:100%;height:auto;display:block}
 .chart text{fill:var(--dim);font-size:11px}
+.ins-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.ins-row:last-child{border-bottom:0}
+.ins-row b{display:block;font-weight:600;font-size:14.5px}.ins-row small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.ins-row .num{font-weight:700;white-space:nowrap}
+.ins-up{color:var(--bad)}.ins-down{color:var(--ok)}.pro-tease{border-style:dashed}.ins-h{margin-top:16px;margin-bottom:2px}.card-h+.ins-h{margin-top:0}
 .tr-m{cursor:pointer}.tr-bg{fill:transparent}.tr-m:hover .tr-bg{fill:rgba(var(--fg),.04)}.tr-m.on .tr-bg{fill:rgba(var(--fg),.07)}
 .chart text.tr-net{fill:var(--txt);font-weight:600;font-size:11.5px}.chart text.tr-net.neg{fill:var(--bad)}.chart text.tr-cur{fill:var(--txt);font-weight:600}
 .bar-r{transition:opacity .2s}.bar-r:hover{opacity:.75}
@@ -898,6 +901,25 @@ function sportRecs(ws = S.workouts) {
 function newRecords(w) {
   const before = sportRecs(S.workouts.filter(x => x.id !== w.id)), after = sportRecs();
   return after.filter(r => { const b = before.find(x => x.k === r.k); return b && r.n > b.n + 1e-9 && !(r.week && b.d === r.d); });
+}
+// Stats sport sur 12 mois (Pro) : minutes par mois et bilan par activité
+function sportStatsCard() {
+  const ms = Array.from({ length: 12 }, (_, i) => shiftMonth(curMonth(), i - 11)), ws = S.workouts.filter(w => w.date >= ms[0] + '-01');
+  if (ws.length < 3) return '';
+  if (!isPro()) return proTease('📊 Tes stats sur 12 mois', 'Tes minutes de sport mois par mois, et pour chaque activité : nombre de séances, temps total, kilomètres et allure moyenne.', 'sportstats');
+  const mm = ms.map(m => ws.filter(w => w.date.slice(0, 7) === m).reduce((a, w) => a + (+w.duration || 0), 0)), max = Math.max(30, ...mm) * 1.1;
+  const W = 400, H = 150, L = 8, T = 18, B = 22, ch = H - T - B, gw = (W - L) / 12, bw = Math.min(16, gw * .55);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutes de sport des 12 derniers mois">`;
+  mm.forEach((v, i) => { const cx = L + gw * i + gw / 2, h = ch * v / max, last = i === 11;
+    s += `<rect class="bar-r" x="${cx - bw / 2}" y="${T + ch - h}" width="${bw}" height="${Math.max(h, v ? 2 : 0)}" rx="4" fill="${last ? 'var(--d-sport)' : 'rgba(var(--d-sport-r),.45)'}"><title>${monthLabel(ms[i], 'long')} : ${v} min</title></rect>`;
+    if (i % 2 === 1) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${new Date(ms[i] + '-15T12:00').toLocaleDateString('fr-FR', { month: 'short' })}</text>`; });
+  const best = mm.indexOf(Math.max(...mm)); s += `<text x="${L + gw * best + gw / 2}" y="${T + ch - ch * mm[best] / max - 5}" text-anchor="middle" class="tr-net">${mm[best]}</text>`;
+  const by = {}; ws.forEach(w => { const o = by[w.type] ??= { n: 0, min: 0, km: 0, kmMin: 0 }; o.n++; o.min += +w.duration || 0; if (+w.distance) { o.km += +w.distance; o.kmMin += +w.duration || 0; } });
+  const tot = mm.reduce((a, b) => a + b, 0), act = 12 - mm.findIndex(v => v > 0);
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>📊 Tes stats sur 12 mois</h3><span class="pill">⭐ Pro</span></div>
+    <p class="mut" style="font-size:13.5px;margin:-4px 0 8px">${ws.length} séances · ${fh(tot / 60)} de sport · en moyenne ${Math.round(tot / act)} min par mois</p>
+    <div class="chart">${s}</svg></div>
+    <div class="sub-h ins-h">Par activité</div>${Object.entries(by).sort((a, b) => b[1].min - a[1].min).map(([t, o]) => `<div class="ins-row"><div><b>${WTYPES[t] || '💪'} ${esc(t)}</b><small>${o.n} séance${o.n > 1 ? 's' : ''} · ${fh(o.min / 60)}${o.km ? ` · ${fmt(Math.round(o.km * 10) / 10)} km` : ''}</small></div><span class="num">${o.km >= 1 && o.kmMin ? (t === 'Course' || t === 'Marche' ? paceTxt(o.kmMin / o.km) : fmt(Math.round(o.km / o.kmMin * 600) / 10) + ' km/h') : Math.round(o.min / o.n) + ' min/séance'}</span></div>`).join('')}</div>`;
 }
 function recordsCard() {
   const R = sportRecs(); if (!R.length) return '';
@@ -1721,9 +1743,11 @@ const FAQ = [
   ['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».'],
   ['Comment corriger ou supprimer une dépense ?', 'Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.'],
   ['Comment noter mon loyer ou mon salaire chaque mois ?', 'Finances → Paiements récurrents → « + Ajouter ». Indique le montant et le jour du prélèvement (par exemple le 5 du mois) : Boost l’ajoute tout seul ce jour-là, chaque mois, et le compte dans ta prévision. Touche un paiement pour changer son montant ou sa date, ou pour l’arrêter.'],
+  ['Comment refaire une séance ou une dépense ?', 'Bouton + → « 🔁 Refaire » ajoute ta dernière séance aujourd’hui en un appui. Dans « Séance de sport », touche une séance récente pour tout remplir. Pour une dépense : touche-la dans Finances, puis « 📋 Dupliquer aujourd’hui ». Dans l’ajout rapide, les « Fréquents » marchent aussi.'],
+  ['Qu’est-ce que j’ai en plus avec Boost Pro ?', 'L’analyse de tes dépenses (ce qui monte ou baisse par rapport à tes habitudes, tes plus grosses dépenses, là où tu dépenses le plus), l’historique de ton argent sur 12 mois, tes stats de sport sur 12 mois, les objectifs illimités, toutes les couleurs et le récap de l’année. Tout le reste est gratuit.'],
   ['Comment voir l’évolution de mon argent ?', 'Finances → carte « Ton argent sur 6 mois » : revenus en vert, dépenses en rouge, et en haut ce qui reste chaque mois. Touche un mois pour l’ouvrir. Elle apparaît dès que tu as des opérations sur 2 mois.'],
   ['J’ai oublié mon check-in d’hier, je peux le rattraper ?', 'Oui. Sport → carte « Sommeil & énergie » : touche le jour dans le graphique. Ou ouvre le check-in et change la date « Matin du ». Ça marche aussi pour corriger une nuit déjà notée.'],
-  ['Comment corriger une séance ?', 'Sport → « Dernières séances » : touche la séance pour changer l’activité, la date, la durée, la distance ou la note. La croix la supprime (tu peux annuler). « Voir plus » affiche tout ton historique.'],
+  ['Comment corriger une séance ?', 'Sport → « Dernières séances » : touche la séance pour changer l’activité, la date, la durée, la distance ou la note. « Supprimer cette séance » est en bas de la fenêtre (tu peux annuler). « Voir plus » affiche tout ton historique.'],
   ['Où voir mes records de sport ?', 'Sport → carte « Tes records » : plus longue distance, plus longue séance, meilleure allure en course et meilleure semaine. Ils se calculent tout seuls, et Boost te prévient quand une séance en bat un.'],
   ['Je ne veux pas mettre à jour mon objectif à la main.', 'Dans l’objectif, choisis un « Suivi automatique » : kilomètres, séances ou minutes de sport, ou argent mis de côté. Il avance tout seul à chaque séance ou opération notée, à partir de la date que tu choisis.'],
   ['Mon habitude n’est pas quotidienne (sport 3 fois par semaine…).', 'Habitudes → touche son icône dans le tableau « 14 derniers jours » → choisis ses jours dans « Quels jours ? ». Les autres jours sont des jours de repos : ils sont hachurés et ne cassent pas ta série.'],
@@ -1742,7 +1766,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.41 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.42 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -1877,12 +1901,14 @@ if (SKB) { appleRefresh(); SKB.addListener?.('change', st => { PRO.apple = st; p
 const SYNC_READY = !!(SB.url && SB.key);   // tant que la synchro n'est pas branchée, on ne la promet nulle part (règle Apple 2.3.1)
 const PRO_PERKS = [
   ...(SYNC_READY ? [['☁️', 'Compte et synchro', 'Tes données sur iPhone, ordi et tablette, sauvegardées toutes seules.']] : []),
+  ['🔍', 'Analyse de tes dépenses', 'Ce qui monte ou baisse par rapport à tes habitudes, tes plus grosses dépenses, là où tu dépenses le plus.'],
+  ['📈', 'Historique sur 12 mois', 'Revenus, dépenses et épargne sur un an, et tes stats de sport mois par mois.'],
   ['🎯', 'Objectifs illimités', 'La version gratuite en garde 3 en même temps.'],
   ['🎨', 'Toutes les couleurs', 'Violet, bleu, vert, orange, rose pour l’accent de l’appli.'],
   ['🎁', 'Ton année en récap', 'L’histoire de tes 12 mois en une story à partager.'],
   ['💛', 'Soutenir Boost', 'Une appli sans pub, qui ne vend pas tes données.'],
 ];
-const PRO_WHY = { goals: 'Tu as déjà 3 objectifs. Passe Pro pour en suivre autant que tu veux.', colors: 'Les couleurs d’accent font partie de Boost Pro.', year: 'Le récap de ton année fait partie de Boost Pro.', sync: 'La synchronisation entre appareils fait partie de Boost Pro.' };
+const PRO_WHY = { insights: 'L’analyse de tes dépenses fait partie de Boost Pro.', trend12: 'L’historique sur 12 mois fait partie de Boost Pro.', sportstats: 'Les stats de sport sur 12 mois font partie de Boost Pro.', goals: 'Tu as déjà 3 objectifs. Passe Pro pour en suivre autant que tu veux.', colors: 'Les couleurs d’accent font partie de Boost Pro.', year: 'Le récap de ton année fait partie de Boost Pro.', sync: 'La synchronisation entre appareils fait partie de Boost Pro.' };
 // Vérifie qu'une fonction Pro est ouverte ; sinon montre l'offre et renvoie false
 function needPro(why) { if (isPro()) return true; proModal(why); return false; }
 let PLAN = 'yearly';
@@ -1979,7 +2005,7 @@ function proCard() {
   return `<div class="card pro-card"><div class="card-h"><h3>⭐ Boost Pro</h3>${st}</div>
     ${lic ? `<p class="mut" style="font-size:14px;margin:0 0 14px">Merci de soutenir Boost. Toutes les fonctions sont ouvertes.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${NATIVE ? '' : `<a class="btn btn-g" href="${PAY.portal}" target="_blank" rel="noopener">Gérer mon abonnement</a>`}<button class="btn btn-g" data-act="pro-off">Retirer la clé de cet appareil</button></div>`
-    : `<p class="mut" style="font-size:14px;margin:0 0 14px">${t ? 'Ton essai donne accès à tout Boost.' : (SYNC_READY ? 'Synchro, objectifs' : 'Objectifs') + ' illimités, toutes les couleurs et le récap de l’année.'}${NATIVE ? '' : ' À partir de 2,50 €/mois.'}</p>
+    : `<p class="mut" style="font-size:14px;margin:0 0 14px">${t ? 'Ton essai donne accès à tout Boost.' : (SYNC_READY ? 'Synchro, analyse' : 'Analyse') + ' de tes dépenses, historique sur 12 mois, objectifs illimités, toutes les couleurs et le récap de l’année.'}${NATIVE ? '' : ' À partir de 2,50 €/mois.'}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><button class="btn btn-p" data-act="pro">Voir Boost Pro</button>${NATIVE ? '<button class="btn btn-g" data-act="pro-restore">Restaurer mes achats</button>' : ''}</div>
       ${NATIVE ? '' : `<form id="pro-f" class="row2" style="grid-template-columns:1fr auto;align-items:end"><div class="field" style="margin:0"><label>Tu as une clé Pro ?</label><input class="inp" id="pro-key" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="btn btn-g" type="submit">Activer</button></form>`}`}
   </div>`;
@@ -2431,11 +2457,12 @@ function saveExpress(again) {
 function quickSheet() {
   if (document.querySelector('.sheet')) return closeSheet();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; const sh = document.createElement('div'); sh.className = 'sheet';
-  sh.innerHTML = [['x-out', '🧾', 'Dépense'], ['x-in', '💰', 'Revenu'], ['add-workout', '🏃', 'Séance de sport'], ['checkin', '😴', 'Check-in sommeil'], ['journal', '🌙', 'Victoire du jour'], ['go-habits', '✅', 'Cocher mes habitudes']].map(([a, e, l]) => `<button data-sh="${a}"><i>${e}</i>${l}</button>`).join('');
+  const lw = recentWorkouts(1)[0];
+  sh.innerHTML = [['x-out', '🧾', 'Dépense'], ['x-in', '💰', 'Revenu'], ['add-workout', '🏃', 'Séance de sport'], ...(lw ? [['redo-w', '🔁', 'Refaire : ' + esc(wLabel(lw))]] : []), ['checkin', '😴', 'Check-in sommeil'], ['journal', '🌙', 'Victoire du jour'], ['go-habits', '✅', 'Cocher mes habitudes']].map(([a, e, l]) => `<button data-sh="${a}"><i>${e}</i>${l}</button>`).join('');
   document.body.append(bg, sh); $('.fab').classList.add('open');
   bg.addEventListener('click', closeSheet);
   sh.addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b) return; closeSheet(); const a = b.dataset.sh;
-    if (a === 'x-out') expressModal('out'); else if (a === 'x-in') expressModal('in'); else if (a === 'add-workout') workoutModal(); else if (a === 'checkin') checkinModal(); else if (a === 'journal') journalModal(); else go('habits'); });
+    if (a === 'x-out') expressModal('out'); else if (a === 'x-in') expressModal('in'); else if (a === 'add-workout') workoutModal(); else if (a === 'redo-w') redoWorkout(lw); else if (a === 'checkin') checkinModal(); else if (a === 'journal') journalModal(); else go('habits'); });
 }
 function closeSheet() { document.querySelector('.sheet')?.remove(); document.querySelector('.sheet-bg')?.remove(); $('.fab')?.classList.remove('open'); }
 
@@ -2657,7 +2684,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.41</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.42</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2843,23 +2870,53 @@ function txList() {
 }
 document.addEventListener('input', e => { if (e.target.id !== 'tx-q') return; TQ = e.target.value; const l = $('#tx-list'); if (l) { l.innerHTML = txList(); a11y(l); } });
 // Ton argent sur 6 mois : revenus et dépenses de chaque mois, toucher un mois l'ouvre
+let TRN = 6;
 function trendCard() {
-  const ms = Array.from({ length: 6 }, (_, i) => shiftMonth(curMonth(), i - 5)), d = ms.map(m => sums(monthTx(m)));
-  if (d.filter(x => x.inc || x.exp).length < 2) return '';
-  const W = 400, H = 190, L = 34, T = 24, B = 24, ch = H - T - B, gw = (W - L) / 6, bw = Math.min(20, gw * .3);
+  if (TRN === 12 && !isPro()) TRN = 6;
+  const N = TRN, ms = Array.from({ length: N }, (_, i) => shiftMonth(curMonth(), i - N + 1)), d = ms.map(m => sums(monthTx(m)));
+  if (d.slice(-6).filter(x => x.inc || x.exp).length < 2 && d.filter(x => x.inc || x.exp).length < 2) return '';
+  const W = 400, H = 190, L = 34, T = 24, B = 24, ch = H - T - B, gw = (W - L) / N, bw = Math.min(20, gw * .3);
   const max = Math.max(1, ...d.map(x => Math.max(x.inc, x.exp))) * 1.08, y = v => T + ch - ch * v / max;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenus et dépenses des 6 derniers mois">`;
   for (let i = 0; i <= 3; i++) { const v = max * i / 3; s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(var(--fg),.07)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v >= 1000 ? fmt(Math.round(v / 100) / 10) + ' k' : Math.round(v)}</text>`; }
   ms.forEach((m, i) => { const x = d[i], cx = L + gw * i + gw / 2, on = m === FM, lab = monthLabel(m, 'long');
     s += `<g class="tr-m${on ? ' on' : ''}" data-act="fm-go" data-k="${m}"><rect x="${cx - gw / 2 + 2}" y="2" width="${gw - 4}" height="${H - 4}" rx="10" class="tr-bg"/>`;
     s += `<rect class="bar-r" x="${cx - bw - 2}" y="${y(x.inc)}" width="${bw}" height="${T + ch - y(x.inc)}" rx="5" fill="var(--ok)"/><rect class="bar-r" x="${cx + 2}" y="${y(x.exp)}" width="${bw}" height="${T + ch - y(x.exp)}" rx="5" fill="var(--bad)"/>`;
-    if (x.inc || x.exp) s += `<text x="${cx}" y="${T - 8}" text-anchor="middle" class="tr-net ${x.net < 0 ? 'neg' : ''}">${x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${eur(Math.abs(x.net))}</text>`;
-    s += `<text x="${cx}" y="${H - 7}" text-anchor="middle" class="${on ? 'tr-cur' : ''}">${m === curMonth() ? 'ce mois' : new Date(m + '-15T12:00').toLocaleDateString('fr-FR', { month: 'short' })}</text><title>${lab} : ${eur(x.inc)} reçus, ${eur(x.exp)} dépensés</title></g>`; });
-  const full = d.slice(0, 5).filter(x => x.inc || x.exp), avgNet = full.length ? full.reduce((a, x) => a + x.net, 0) / full.length : 0;
-  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>📈 Ton argent sur 6 mois</h3><span class="mut" style="font-size:13px">touche un mois</span></div>
+    if ((x.inc || x.exp) && (N === 6 || on)) s += `<text x="${Math.min(W - 26, Math.max(L + 24, cx))}" y="${T - 8}" text-anchor="middle" class="tr-net ${x.net < 0 ? 'neg' : ''}">${x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${eur(Math.abs(x.net))}</text>`;
+    if (N === 6 || on || i % 2 === (N - 1) % 2) s += `<text x="${cx}" y="${H - 7}" text-anchor="middle" class="${on ? 'tr-cur' : ''}">${m === curMonth() ? (N === 6 ? 'ce mois' : 'auj.') : new Date(m + '-15T12:00').toLocaleDateString('fr-FR', { month: 'short' })}</text><title>${lab} : ${eur(x.inc)} reçus, ${eur(x.exp)} dépensés</title></g>`; });
+  const full = d.slice(0, N - 1).filter(x => x.inc || x.exp), avgNet = full.length ? full.reduce((a, x) => a + x.net, 0) / full.length : 0;
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>📈 Ton argent</h3><div class="chips"><button class="chip ${N === 6 ? 'on' : ''}" data-act="trn" data-k="6">6 mois</button><button class="chip ${N === 12 ? 'on' : ''}" data-act="trn" data-k="12">12 mois${isPro() ? '' : ' ⭐'}</button></div></div>
     <div class="chart">${s}</svg></div>
-    <div class="fc-legend"><span><i style="background:var(--ok)"></i>Revenus</span><span><i style="background:var(--bad)"></i>Dépenses</span><span>En haut : ce qui reste</span></div>
+    <div class="fc-legend"><span><i style="background:var(--ok)"></i>Revenus</span><span><i style="background:var(--bad)"></i>Dépenses</span><span>${N === 6 ? 'En haut : ce qui reste' : 'Touche un mois pour l’ouvrir'}</span></div>
     ${full.length ? `<p class="mut" style="font-size:13.5px;margin-top:10px">${avgNet >= 0 ? `En moyenne, tu mets <b style="color:var(--txt)">${eur(avgNet)}</b> de côté par mois` : `En moyenne, tu dépenses <b style="color:var(--txt)">${eur(-avgNet)}</b> de plus que tes revenus chaque mois`} (mois terminés).</p>` : ''}</div>`;
+}
+// Carte Pro verrouillée : montre ce qu'elle contient, et ouvre l'offre au bon endroit
+const proTease = (title, text, why, cls = '') => `<div class="card pro-tease ${cls}" style="margin-bottom:16px"><div class="card-h"><h3>${title}</h3><span class="pill">⭐ Pro</span></div><p class="mut" style="font-size:14px;margin:0 0 14px">${text}</p><button class="btn btn-p" data-act="pro-why" data-k="${why}">Débloquer avec Boost Pro</button></div>`;
+// Analyse des dépenses (Pro) : chaque catégorie comparée à tes 3 mois d'avant, tes plus grosses dépenses, là où tu dépenses le plus
+function spendInsights(m) {
+  const prev = [1, 2, 3].map(k => shiftMonth(m, -k)).filter(x => monthTx(x).some(t => t.type === 'out'));
+  const outs = monthTx(m).filter(t => t.type === 'out');
+  if (!prev.length || !outs.length) return null;
+  // Mois en cours : on compare aux mêmes jours (du 1er à aujourd'hui) des mois d'avant, pour que le loyer ou le salaire ne faussent rien
+  const live = m === curMonth(), dd = live ? today().slice(8) : '31';
+  const cur = Object.fromEntries(byCat(m)), ref = {};
+  prev.forEach(pm => monthTx(pm).filter(t => t.type === 'out' && t.date.slice(8) <= dd).forEach(t => ref[t.cat] = (ref[t.cat] || 0) + t.amount / prev.length));
+  const cats = [...new Set([...Object.keys(cur), ...Object.keys(ref)])].map(c => ({ c, v: cur[c] || 0, r: ref[c] || 0, d: (cur[c] || 0) - (ref[c] || 0) }))
+    .filter(x => Math.abs(x.d) >= 5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 4);
+  const big = [...outs].sort((a, b) => b.amount - a.amount).slice(0, 3);
+  const pl = {}; outs.filter(t => (t.label || '').trim()).forEach(t => { const k = norm(t.label.trim()); (pl[k] ??= { l: t.label.trim(), n: 0, v: 0 }); pl[k].n++; pl[k].v += t.amount; });
+  const places = Object.values(pl).filter(x => x.n >= 2).sort((a, b) => b.v - a.v).slice(0, 3);
+  return { cats, big, places, live, n: prev.length };
+}
+function insightsCard(m) {
+  const I = spendInsights(m); if (!I) return '';
+  if (!isPro()) return proTease('🔍 Analyse de tes dépenses', 'Ce qui monte et ce qui baisse par rapport à tes habitudes, tes plus grosses dépenses du mois et les endroits où tu dépenses le plus.', 'insights');
+  const row = (l, r, sub) => `<div class="ins-row"><div><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</div><span class="num">${r}</span></div>`;
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>🔍 Analyse de tes dépenses</h3><span class="pill">⭐ Pro</span></div>
+    ${I.cats.length ? `<div class="sub-h ins-h">Par rapport à tes ${I.n > 1 ? I.n + ' derniers mois' : 'mois dernier'}${I.live ? ', du 1er au ' + (+today().slice(8)) : ''}</div>${I.cats.map(x => row(`${CAT_EM[x.c] || '•'} ${esc(x.c)}`, `<span class="${x.d > 0 ? 'ins-up' : 'ins-down'}">${x.d > 0 ? '▲ +' : '▼ −'}${eur(Math.abs(x.d))}</span>`, `${eur(x.v)} contre ${eur(x.r)} d’habitude`)).join('')}`
+      : `<p class="mut" style="font-size:14px">Tes dépenses suivent tes habitudes : rien ne bouge de plus de 5 €.</p>`}
+    <div class="sub-h ins-h">Tes plus grosses dépenses</div>${I.big.map(t => row(esc(t.label || t.cat), eur(t.amount, t.amount % 1 ? 2 : 0), `${CAT_EM[t.cat] || ''} ${esc(t.cat)} · ${fdate(t.date)}`)).join('')}
+    ${I.places.length ? `<div class="sub-h ins-h">Là où tu dépenses le plus souvent</div>${I.places.map(x => row(esc(x.l), eur(x.v), `${x.n} fois ce mois-ci`)).join('')}` : ''}</div>`;
 }
 function vBudget() {
   const list = monthTx(FM), s = sums(list), p = sums(monthTx(shiftMonth(FM, -1)));
@@ -2883,6 +2940,7 @@ function vBudget() {
   ${FM === curMonth() && S.tx.length ? forecastCard() : ''}
   ${FM === curMonth() ? subsCard() : ''}
   ${trendCard()}
+  ${insightsCard(FM)}
   ${FM === curMonth() ? whatIfCard() : ''}
   <section class="grid g-1-1">
     <div class="card"><div class="card-h"><h3>Répartition des dépenses</h3></div>${donut(FM)}</div>
@@ -2940,6 +2998,7 @@ function vSport() {
     </div>
   </section>
   ${recordsCard()}
+  ${sportStatsCard()}
   <section class="grid g-2-1">
     <div class="card"><div class="card-h"><h3>Dernières séances</h3>${all.length > 12 ? `<span class="mut" style="font-size:13px">${all.length} au total</span>` : ''}</div>
       ${list.length ? list.map(w => `<div class="tx" data-act="edit-workout" data-id="${w.id}" role="button" tabindex="0" aria-label="Modifier la séance ${esc(w.type)} du ${fdate(w.date)}"><div class="ico" style="background:rgba(34,197,94,.12);font-size:18px">${WTYPES[w.type] || '💪'}</div><div class="info"><b>${esc(w.type)}${w.note ? ' · ' + esc(w.note) : ''}</b><span>${new Date(w.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} · <span class="feel">${FEELS[(w.feel || 3) - 1]}</span></span></div><div class="amt num">${w.duration} min${+w.distance ? ` · ${fmt(w.distance)} km` : ''}</div><button class="icon-btn" data-act="del-workout" data-id="${w.id}" title="Supprimer">${ic('x')}</button></div>`).join('') + (all.length > WN ? `<button class="btn btn-g" style="width:100%;margin-top:10px" data-act="w-more">Voir ${Math.min(12, all.length - WN)} séance${Math.min(12, all.length - WN) > 1 ? 's' : ''} de plus</button>` : '') : `<div class="empty"><div class="big">🏃</div>Note ta première séance : elle fera aussi avancer tes objectifs sport.</div>`}
@@ -3125,7 +3184,7 @@ function txModal(t) {
     <div class="field"><label>Libellé</label><input class="inp" name="label" placeholder="Ex. Courses Carrefour" value="${esc(t?.label || '')}"></div>
     <div class="row2"><div class="field"><label>Catégorie</label><select class="inp" name="cat" id="cat-sel">${opts}</select></div>
     <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${t ? t.date : today()}" required></div></div>
-    ${t ? `<button type="button" class="btn btn-d" data-act="del-tx" data-id="${t.id}" style="margin-bottom:6px">Supprimer cette transaction</button>` : `<label class="check-row"><input type="checkbox" name="repeat"> 🔁 Répéter chaque mois, le même jour (salaire, loyer, abonnement…)</label>`}`,
+    ${t ? `<div class="row2" style="margin-bottom:6px"><button type="button" class="btn btn-g" data-act="dup-tx" data-id="${t.id}">📋 Dupliquer aujourd’hui</button><button type="button" class="btn btn-d" data-act="del-tx" data-id="${t.id}">Supprimer</button></div>` : `<label class="check-row"><input type="checkbox" name="repeat"> 🔁 Répéter chaque mois, le même jour (salaire, loyer, abonnement…)</label>`}`,
     f => {
       const d = { type: f.type, amount: Math.abs(+f.amount), cat: f.cat, label: f.label.trim(), date: f.date };
       if (t) { Object.assign(t, d); toast('✏️ Transaction modifiée'); }
@@ -3141,6 +3200,11 @@ function txModal(t) {
   document.querySelectorAll('[name=type]').forEach(r => r.addEventListener('change', () => { sel.value = r.value === 'in' ? 'Salaire' : 'Courses'; }));
   sel.value = t ? t.cat : 'Courses';
 }
+// Un appui sur une séance récente remplit le formulaire
+document.addEventListener('click', e => { const b = e.target.closest('[data-wr]'); if (!b) return; const f = b.form, w = recentWorkouts()[+b.dataset.wr]; if (!f || !w) return;
+  if (![...f.type.options].some(o => o.value === w.type)) f.type.add(new Option(`💪 ${w.type}`, w.type));
+  f.type.value = w.type; f.duration.value = w.duration; f.duration.dataset.auto = ''; f.distance.value = +w.distance ? w.distance : ''; f.note.value = w.note || '';
+  f.querySelectorAll('[data-wd]').forEach(x => x.classList.toggle('on', +x.dataset.wd === +w.duration)); b.parentNode.querySelectorAll('[data-wr]').forEach(x => x.classList.toggle('on', x === b)); buzz(); });
 // Durée proposée : celle de ta dernière séance du même type, sinon 30 min
 const lastDur = type => [...S.workouts].reverse().find(w => w.type === type && +w.duration)?.duration || 30;
 document.addEventListener('click', e => { const b = e.target.closest('[data-wd]'); if (!b) return; const i = b.form?.duration; if (!i) return;
@@ -3151,7 +3215,8 @@ document.addEventListener('input', e => { if (e.target.name === 'duration') e.ta
 function workoutModal(e) {
   const t0 = e?.type || Object.keys(WTYPES)[0], d0 = e ? +e.duration : lastDur(t0), f0 = e ? (e.feel || 3) - 1 : 3;
   const ty = { ...WTYPES }; if (e && !ty[e.type]) ty[e.type] = '💪';
-  modal(e ? 'Modifier la séance' : 'Nouvelle séance', `
+  const rw = e ? [] : recentWorkouts();
+  modal(e ? 'Modifier la séance' : 'Nouvelle séance', `${rw.length ? `<div class="field" data-nofocus><label>Refaire une séance récente</label><div class="chips">${rw.map((w, i) => `<button type="button" class="chip" data-wr="${i}">${WTYPES[w.type] || '💪'} ${esc(wLabel(w))}</button>`).join('')}</div></div>` : ''}
     <div class="row2"><div class="field"><label>Activité</label><select class="inp" name="type">${Object.entries(ty).map(([k, em]) => `<option value="${esc(k)}" ${k === t0 ? 'selected' : ''}>${em} ${esc(k)}</option>`).join('')}</select></div>
     <div class="field"><label>Date</label><input class="inp" name="date" type="date" value="${e ? e.date : today()}" max="${today()}" required></div></div>
     <div class="field" data-nofocus><label>Durée (min)</label><div class="chips" style="margin-bottom:8px">${[20, 30, 45, 60, 90].map(m => `<button type="button" class="chip ${m === d0 ? 'on' : ''}" data-wd="${m}">${m} min</button>`).join('')}</div>
@@ -3160,17 +3225,34 @@ function workoutModal(e) {
     <div class="field"><label>Distance (km, optionnel)</label><input class="inp num" name="distance" type="number" min="0" step="0.01" placeholder="—" inputmode="decimal" value="${+e?.distance ? e.distance : ''}"></div><div></div></div>
     <div class="field"><label>Ressenti</label></div>
     <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:-8px">${FEELS.map((e, i) => `<input type="radio" name="feel" value="${i + 1}" aria-label="Ressenti : ${FEELS_T[i]}" id="f${i}" ${i === f0 ? 'checked' : ''}><label for="f${i}" style="font-size:20px;padding:6px">${e}</label>`).join('')}</div>
-    <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m" value="${esc(e?.note || '')}"></div>`,
+    <div class="field"><label>Note (optionnel)</label><input class="inp" name="note" placeholder="Ex. Fractionné 6×400 m" value="${esc(e?.note || '')}"></div>${e ? `<button type="button" class="btn btn-d" data-act="del-workout" data-id="${e.id}" style="margin-bottom:6px">Supprimer cette séance</button>` : ''}`,
     f => {
       if (e) { Object.assign(e, { type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() }); toast('✏️ Séance modifiée'); return; }
-      const w = { id: uid(), type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() };
-      S.workouts.push(w);
-      const g = feedGoals(w), nr = newRecords(w);
-      if (nr.length) { CELE_Q.push(['🏆', nr.length > 1 ? `${nr.length} nouveaux records !` : 'Nouveau record !', nr.map(r => `${r.l} : ${r.v}`).join(' · ')]); setTimeout(nextCele, 500); }
-      toast(`💪 +25 XP · Séance ajoutée${g.length ? ` · ${g.length} objectif${g.length > 1 ? 's' : ''} mis à jour` : ''}`);
-      // coche aussi l'habitude sport du jour si elle existe
-      const h = S.habits.find(x => /sport|séance|entraîn/i.test(x.name)); if (h && w.date) h.log[w.date] = true;
+      toast(addWorkout({ id: uid(), type: f.type, date: f.date, duration: +f.duration, distance: +f.distance || 0, feel: +f.feel, note: f.note.trim() }));
     }, 'dacc dom-sport');
+}
+// Enregistre une séance : objectifs, records, habitude sport du jour. Renvoie le message à afficher.
+function addWorkout(w) {
+  S.workouts.push(w);
+  const g = feedGoals(w), nr = newRecords(w);
+  if (nr.length) { CELE_Q.push(['🏆', nr.length > 1 ? `${nr.length} nouveaux records !` : 'Nouveau record !', nr.map(r => `${r.l} : ${r.v}`).join(' · ')]); setTimeout(nextCele, 500); }
+  // coche aussi l'habitude sport du jour si elle existe
+  const h = S.habits.find(x => /sport|séance|entraîn/i.test(x.name)); if (h && w.date) h.log[w.date] = true;
+  return `💪 +25 XP · Séance ajoutée${g.length ? ` · ${g.length} objectif${g.length > 1 ? 's' : ''} mis à jour` : ''}`;
+}
+// Tes séances récentes, sans doublon (même activité, durée et distance), la plus récente d'abord
+function recentWorkouts(n = 3) {
+  const seen = new Set(), out = [];
+  for (const w of [...S.workouts].sort((a, b) => b.date.localeCompare(a.date))) { const k = `${w.type}|${w.duration}|${+w.distance || 0}`; if (seen.has(k)) continue; seen.add(k); out.push(w); if (out.length >= n) break; }
+  return out;
+}
+const wLabel = w => `${w.type} ${w.duration} min${+w.distance ? ` · ${fmt(w.distance)} km` : ''}`;
+// « Refaire » une séance en un appui : même activité, durée et distance, datée d'aujourd'hui
+function redoWorkout(src) {
+  if (!src) return;
+  const before = JSON.stringify(S), msg = addWorkout({ id: uid(), type: src.type, date: today(), duration: +src.duration, distance: +src.distance || 0, feel: 4, note: src.note || '' });
+  buzz('success'); save(); render(false); const after = JSON.stringify(S);
+  toast(msg, { label: 'Annuler', run: () => { if (JSON.stringify(S) !== after) return toast('Impossible d’annuler : autre chose a changé entre-temps'); S = JSON.parse(before); save(); render(false); toast('↩️ Séance retirée'); } }, 6000);
 }
 function goalKind() { const f = document.querySelector('.overlay form'); if (!f || !f.kind) return; const st = f.kind.value === 'steps'; f.classList.toggle('k-steps', st);
   f.querySelectorAll('.only-num input,.only-num select').forEach(i => i.disabled = st); f.querySelectorAll('.only-steps textarea').forEach(i => i.disabled = !st);
@@ -3452,6 +3534,8 @@ document.addEventListener('click', e => {
     case 'add-tx': return expressModal('out');
     case 'quick-add': return quickSheet();
     case 'edit-tx': return txModal(S.tx.find(t => t.id === id));
+    case 'dup-tx': { const t = S.tx.find(x => x.id === id); if (!t) return; const c = { id: uid(), type: t.type, amount: t.amount, cat: t.cat, label: t.label || '', date: today(), ...(t.note ? { note: t.note } : {}) };
+      FM = curMonth(); return undoable(`📋 ${t.type === 'in' ? 'Revenu' : 'Dépense'} dupliqué${t.type === 'in' ? '' : 'e'} : ${t.label || t.cat} · ${eur(t.amount, t.amount % 1 ? 2 : 0)}`, () => S.tx.push(c)); }
     case 'add-rec': return recModal();
     case 'edit-rec': return recModal(S.recurring.find(r => r.id === id));
     case 'cat-add': return catModal();
@@ -3468,6 +3552,8 @@ document.addEventListener('click', e => {
     case 'tsize': S.textSize = +k; if (S.textSize === 100) delete S.textSize; save(); return render(false);
     case 'accent': if (k !== 'mono' && !needPro('colors')) return; S.accent = k; save(); return render(false);
     case 'pro': return proModal();
+    case 'pro-why': return proModal(k);
+    case 'trn': if (+k === 12 && !needPro('trend12')) return; TRN = +k; return render(false);
     case 'pro-manage': SKB?.manage(); return;
     case 'pro-restore': (async () => { try { PRO.apple = await SKB.restore(); proSave(); } catch { } render(false); toast(appleOk() ? '✓ Abonnement retrouvé' : 'Aucun abonnement Boost Pro sur ce compte Apple'); })(); return;
     case 'pro-off': if (confirm('Retirer la clé Pro de cet appareil ? Tu pourras la remettre plus tard.')) { const k0 = PRO.key, i0 = PRO.inst; PRO = { trial: PRO.trial }; proSave(); if (k0 && i0) lsLicence('deactivate', { license_key: k0, instance_id: i0 }).catch(() => {}); render(false); } return;
