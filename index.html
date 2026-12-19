@@ -217,7 +217,7 @@ html.big .cats{grid-template-columns:repeat(3,1fr)}html.big .cats button{min-wid
 .tx-q{position:relative;margin-bottom:12px}.tx-q svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--mut);pointer-events:none}.tx-q .inp{padding-left:38px}
 .tx-sum{font-size:13px;color:var(--mut);margin:0 0 6px}.tx-sum .out{color:var(--bad)}.tx-sum .in{color:var(--ok)}
 .toast-act{margin-left:14px;padding:6px 12px;border-radius:9px;background:rgba(var(--fg),.1);color:var(--txt);font-weight:600;font-size:13.5px;position:relative}.toast-act::after{content:'';position:absolute;inset:-10px -8px}
-.toast:has(.toast-act){display:flex;align-items:center;justify-content:space-between;width:max-content;max-width:calc(100vw - 32px);padding:8px 8px 8px 16px}
+.toast:has(.toast-act){display:flex;align-items:center;text-align:left;justify-content:space-between;width:max-content;max-width:calc(100vw - 32px);padding:8px 8px 8px 16px}
 .toast{white-space:pre-line;width:max-content;max-width:min(92vw,420px);position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line2);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:500;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:toast .35s var(--ease)}
 @keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
 .fab{display:none}
@@ -1686,7 +1686,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.34 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.35 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2347,7 +2347,7 @@ function syncExpress() { XS.amount = $('#x-amt')?.value ?? XS.amount; XS.label =
 function budgetNote(cat, date) {
   const b = +S.budgets?.[cat]; if (!b) return null;
   const m = date.slice(0, 7), spent = S.tx.filter(t => t.type === 'out' && t.cat === cat && t.date.startsWith(m)).reduce((a, t) => a + t.amount, 0);
-  const when = m === curMonth() ? 'ce mois-ci' : 'en ' + monthLabel(m, 'long'), e = n => eur(n, n % 1 ? 2 : 0);
+  const when = m === curMonth() ? 'ce mois‑ci' : 'en ' + monthLabel(m, 'long'), e = n => eur(n, n % 1 ? 2 : 0);
   if (spent > b) return { over: true, t: `⚠️ ${cat} : budget dépassé de ${e(spent - b)} ${when} (${e(spent)} sur ${e(b)})` };
   if (spent >= b * .8) return { t: `${cat} : plus que ${e(b - spent)} ${when} (${e(spent)} sur ${e(b)})` };
   return { t: `${cat} : il reste ${e(b - spent)} sur ${e(b)} ${when}` };
@@ -2357,15 +2357,20 @@ function saveExpress(again) {
   const amount = Math.abs(parseNum(XS.amount));
   if (!amount) { buzz('warning'); toast('Indique un montant'); $('#x-amt').focus(); return; }
   const cat = XS.cat || (XS.type === 'in' ? 'Autre revenu' : 'Autre'), label = XS.label.trim();
-  S.tx.push({ id: uid(), type: XS.type, amount: Math.round(amount * 100) / 100, cat, label, date: XS.date });
-  if (label && XS.picked) { const k = merchantKey(label); if (k) S.catRules[k] = cat; } // Boost retient ton choix
+  const tx = { id: uid(), type: XS.type, amount: Math.round(amount * 100) / 100, cat, label, date: XS.date }; S.tx.push(tx);
+  let rk = null, rPrev; if (label && XS.picked) { rk = merchantKey(label); if (rk) { rPrev = S.catRules[rk]; S.catRules[rk] = cat; } } // Boost retient ton choix
   FM = XS.date.slice(0, 7); save();
   const msg = `${XS.type === 'in' ? '💰 Revenu' : (CAT_EM[cat] || '🧾') + ' Dépense'} ajouté${XS.type === 'in' ? '' : 'e'} : ${eur(amount, amount % 1 ? 2 : 0)}${label ? ' · ' + label : ''}`;
   const bn = XS.type === 'out' ? budgetNote(cat, XS.date) : null;
   buzz(bn?.over ? 'warning' : 'light');
-  if (bn) { const m = msg + '\n' + bn.t; return again ? (render(false), expressModal(XS.type, { date: XS.date }), toast(m, null, 4200)) : (closeExpress(), render(false), toast(m, null, 4200)); }
-  if (again) { const keep = { date: XS.date }; render(false); expressModal(XS.type, keep); toast(msg); }
-  else { closeExpress(); render(false); toast(msg); }
+  // « Annuler » : retire l'opération (et le choix de catégorie mémorisé) si on s'est trompé
+  const undo = { label: 'Annuler', run: () => {
+    const i = S.tx.findIndex(x => x.id === tx.id); if (i < 0) return;
+    S.tx.splice(i, 1); if (rk) { if (rPrev === undefined) delete S.catRules[rk]; else S.catRules[rk] = rPrev; }
+    buzz('medium'); save(); render(false); toast('↩️ Ajout annulé');
+  } };
+  if (again) { const keep = { date: XS.date }; render(false); expressModal(XS.type, keep); } else { closeExpress(); render(false); }
+  toast(bn ? msg + '\n' + bn.t : msg, undo, 6000);
 }
 function quickSheet() {
   if (document.querySelector('.sheet')) return closeSheet();
@@ -2596,7 +2601,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.34</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.35</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
