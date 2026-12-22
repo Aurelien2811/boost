@@ -15,16 +15,6 @@ create policy "créer ses données"     on public.boost_data for insert with che
 create policy "modifier ses données"  on public.boost_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "supprimer ses données" on public.boost_data for delete using (auth.uid() = user_id);
 
--- Liste d'attente de la page de présentation : tout le monde peut s'inscrire, personne ne peut lire la liste depuis le site.
-create table if not exists public.waitlist (
-  id         bigint generated always as identity primary key,
-  email      text not null unique check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-  source     text,
-  created_at timestamptz not null default now()
-);
-alter table public.waitlist enable row level security;
-create policy "s'inscrire" on public.waitlist for insert to anon, authenticated with check (true);
-
 -- Suppression du compte depuis l'appli (exigée par Apple) : efface les données ET le compte (adresse e-mail comprise).
 -- Seul l'utilisateur connecté peut supprimer son propre compte.
 create or replace function public.delete_my_account()

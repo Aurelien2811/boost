@@ -17,7 +17,7 @@
 :root{
   --fg:255,255,255;--inp:#0c0c0e;--sub:#0c0c0f;--glass:rgba(8,8,10,.7);--glass2:rgba(8,8,10,.88);--accr:255,255,255;--on-acc:#0a0a0b;
   --bg:#050506;--card:#0f0f11;--card2:#19191c;--line:rgba(var(--fg),.07);--line2:rgba(var(--fg),.12);
-  --txt:#f2f2f3;--mut:#8e8e95;--dim:#5c5c63;
+  --txt:#f2f2f3;--mut:#8e8e95;--dim:#808088;--icm:100%;
   --fn:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --acc:#f4f4f5;--acc2:#8a8a93;--grad:linear-gradient(135deg,#f4f4f5,#8a8a93);
   --ok:#22c55e;--bad:#f43f5e;--warn:#f59e0b;
@@ -81,6 +81,7 @@ html.big .cats{grid-template-columns:repeat(3,1fr)}html.big .cats button{min-wid
 .delta{font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;display:inline-block}
 .delta.up{color:var(--ok);background:rgba(34,197,94,.12)}.delta.down{color:var(--bad);background:rgba(244,63,94,.12)}.delta.flat{color:var(--mut);background:rgba(var(--fg),.06)}
 .link{color:var(--acc2);font-size:13px;font-weight:500}
+button.link,.hn-btn{position:relative}button.link::after,.hn-btn::after{content:"";position:absolute;inset:-11px -6px}
 
 /* ---------- Buttons / forms ---------- */
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;transition:.2s var(--ease);white-space:nowrap}
@@ -149,7 +150,7 @@ html.big .cats{grid-template-columns:repeat(3,1fr)}html.big .cats button{min-wid
 .htable{width:100%;border-collapse:separate;border-spacing:4px;min-width:640px}
 .htable th{font-size:11px;font-weight:500;color:var(--dim);text-align:center;text-transform:capitalize}
 .htable th:first-child{text-align:left}
-.htable td:first-child{padding-right:10px;white-space:nowrap;font-weight:500}
+.htable td:first-child{padding-right:10px;white-space:nowrap;font-weight:500}.htable .hn{display:inline-block;max-width:240px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .cell{width:100%;aspect-ratio:1;min-width:26px;border-radius:8px;background:rgba(var(--fg),.05);transition:.2s var(--ease)}
 .cell:hover{background:rgba(var(--fg),.12)}
 .cell.on{background:var(--grad);box-shadow:0 4px 12px rgba(var(--accr),.3)}
@@ -173,7 +174,7 @@ html,body,#main{touch-action:manipulation}
 .goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .goal{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--c)}
 .goal-top{display:flex;justify-content:space-between;align-items:center}
-.tag{font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);padding:4px 9px;border-radius:99px}
+.tag{font-size:12px;font-weight:600;color:color-mix(in srgb,var(--c) calc(60% + var(--icm)*.4),var(--txt));background:color-mix(in srgb,var(--c) 14%,transparent);padding:4px 9px;border-radius:99px}
 .goal h4{font-size:17px;letter-spacing:-.01em}
 .goal-num{color:var(--mut);font-size:14px}.goal-num b{color:var(--txt);font-size:22px;letter-spacing:-.02em}
 .goal-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
@@ -562,7 +563,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit}
 :root{--d-money:#3ee0a8;--d-money-r:62,224,168;--d-sport:#ff7357;--d-sport-r:255,115,87;--d-sleep:#8f97ff;--d-sleep-r:143,151,255;--d-habit:#ffc94a;--d-habit-r:255,201,74;--d-on:#0a0a0b}
 html.light{--d-money:#087a54;--d-money-r:8,122,84;--d-sport:#c73a1d;--d-sport-r:199,58,29;--d-sleep:#4c55d6;--d-sleep-r:76,85,214;--d-habit:#8a6200;--d-habit-r:138,98,0;--d-on:#fff;
   /* thème clair : vert, rouge et orange assombris pour rester lisibles sur fond blanc (contraste ≥ 4,5) */
-  --ok:#157a3a;--bad:#c8173f;--warn:#b45309;--dim:#6e6e76}
+  --ok:#126b32;--bad:#c8173f;--warn:#974505;--dim:#6b6b73;--icm:38%}
 .dom-money{--dc:var(--d-money);--dcr:var(--d-money-r)}.dom-sport{--dc:var(--d-sport);--dcr:var(--d-sport-r)}.dom-sleep{--dc:var(--d-sleep);--dcr:var(--d-sleep-r)}.dom-habit{--dc:var(--d-habit);--dcr:var(--d-habit-r)}
 .vw.dom-money,.vw.dom-sport,.vw.dom-habit,.dacc{--acc:var(--dc);--acc2:var(--dc);--accr:var(--dcr);--on-acc:var(--d-on);--grad:var(--dc);--seg:var(--dc)}
 .vw[class*=dom-] .top h1{text-decoration:underline;text-decoration-color:var(--dc);text-decoration-thickness:.14em;text-underline-offset:.16em;text-decoration-skip-ink:none}
@@ -1762,9 +1763,9 @@ const HELP = [
   { id: 'patri', em: '🏦', t: 'Patrimoine', s: 'Comptes, valeur nette, courbe', b: `<ul><li>Dans Finances → onglet <b>Patrimoine</b>, ajoute tes comptes : courant, livrets, PEA, assurance vie, crypto, immobilier, crédits.</li><li>Une fois par mois, <b>touche chaque compte</b> pour noter son solde. Boost trace ta valeur nette.</li><li>Lie un objectif à un compte (dans l’objectif) : il <b>avance tout seul</b>.</li></ul>`, go: ['finances', 'Ouvrir Finances', 'patri'] },
   { id: 'sport', em: '🏃', t: 'Sport et sommeil', s: 'Séances, km, nuits, énergie', b: `<ul><li>Note tes séances (type, durée, distance, ressenti). Fixe ton objectif de séances par semaine dans Réglages.</li><li>Le <b>check-in du matin</b> calcule ta nuit à partir de tes heures de coucher et de lever.</li><li>Après quelques semaines, Boost te montre <b>l’effet de tes nuits</b> sur ton énergie, ton sport et tes dépenses.</li></ul>`, go: ['sport', 'Ouvrir Sport'] },
   { id: 'goals', em: '🎯', t: 'Objectifs, défis et badges', s: 'Ce qui te fait avancer', b: `<ul><li>Un <b>objectif</b> = une valeur actuelle, une cible, une échéance. Les boutons +/− le font avancer ; Boost estime la date où tu l’atteindras.</li><li>Les <b>défis</b> durent 7 à 30 jours (« 7 jours sans resto », « 3 séances cette semaine »…) et rapportent de l’XP. Jusqu’à 3 à la fois.</li><li>Les <b>badges</b> se débloquent tout seuls ; ceux à venir montrent ta progression.</li><li>L’<b>XP</b> vient de tout ce que tu fais : habitudes, séances, check-ins, bilans, défis.</li></ul>`, go: ['goals', 'Ouvrir Objectifs'] },
-  { id: 'habits', em: '✅', t: 'Habitudes et séries', s: 'Petites actions, grands effets', b: `<ul><li>Coche une habitude chaque jour où tu la fais. Ta <b>série</b> 🔥 compte les jours d’affilée.</li><li>Le score du jour, sur l’Accueil, montre où tu en es.</li><li>Commence avec <b>2 ou 3 habitudes</b> seulement : mieux vaut tenir que viser trop.</li></ul>`, go: ['habits', 'Ouvrir Habitudes'] },
+  { id: 'habits', em: '✅', t: 'Habitudes et séries', s: 'Petites actions, grands effets', b: `<ul><li>Coche une habitude chaque jour où tu la fais. Ta <b>série</b> 🔥 compte les jours d’affilée.</li><li><b>Plusieurs fois par jour ?</b> (8 verres d’eau, 20 pages…) Mets un nombre dans « Fois par jour » : chaque appui ajoute 1, le bouton − retire 1.</li><li>Le score du jour, sur l’Accueil, montre où tu en es.</li><li>Commence avec <b>2 ou 3 habitudes</b> seulement : mieux vaut tenir que viser trop.</li></ul>`, go: ['habits', 'Ouvrir Habitudes'] },
   { id: 'bilan', em: '📊', t: 'Bilan de la semaine', s: 'Ta note, tes victoires, ta priorité', b: `<p>Chaque soir, note ta <b>victoire du jour</b> (carte de l’Accueil après 18 h, ou bouton +) : tu les retrouves dans le Bilan et dans ton journal. En décembre, <b>🎁 Ton année</b> résume tes 12 mois (argent, sport, sommeil, habitudes, victoires) en quelques écrans à partager. Chaque semaine reçoit une <b>note sur 100</b> (habitudes, sport, budget, sommeil). Réponds aux 3 questions (victoire, leçon, priorité) : +50 XP et un historique de tes progrès.</p>`, go: ['bilan', 'Ouvrir le Bilan'] },
-  { id: 'remind', em: '⏰', t: 'Rappels', s: 'Dans ton calendrier', b: `<p>Dans Réglages → <b>Rappels</b>, choisis tes heures puis touche « Ajouter à mon calendrier ». Ton iPhone t’enverra les rappels via l’app Calendrier, même Boost fermé.</p>`, go: ['settings', 'Ouvrir Réglages'] },
+  { id: 'remind', em: '⏰', t: 'Rappels', s: NATIVE ? 'Des notifications utiles, pas plus' : 'Dans ton calendrier', b: (NATIVE ? `<p>Dans Réglages → <b>Rappels</b>, choisis ce que tu veux et à quelle heure. Boost t’envoie une notification seulement si ce n’est <b>pas encore fait</b>.</p>` : `<p>Dans Réglages → <b>Rappels</b>, choisis tes heures puis touche « Ajouter à mon calendrier ». Ton iPhone t’enverra les rappels via l’app Calendrier, même Boost fermé.</p>`) + `<p>Pour une habitude précise : ouvre-la, active <b>« Me le rappeler »</b> et choisis l’heure.${NATIVE ? ' Ouvre Boost au moins une fois par semaine : les rappels sont préparés 8 jours à l’avance.' : ''}</p>`, go: ['settings', 'Ouvrir Réglages'] },
   { id: 'save', em: '🛡️', t: 'Sauvegarde et changement de téléphone', s: 'Ne jamais perdre tes données', b: `<ul><li>Tes données sont <b>uniquement sur cet appareil</b> : pas de compte, pas de serveur.</li><li>Boost garde des <b>copies automatiques</b> chaque jour sur l’appareil (Réglages → Copies automatiques).</li><li>Fais régulièrement une <b>sauvegarde iCloud</b> : Réglages → Sauvegarder → « Enregistrer dans Fichiers ». Boost te le rappelle.</li><li><b>Nouveau téléphone ?</b> Installe Boost, puis Réglages → « Restaurer depuis un fichier » et choisis ta dernière sauvegarde.</li></ul>`, go: ['settings', 'Ouvrir Réglages'] },
   { id: 'perso', em: '🎨', t: 'Personnaliser', s: 'Thème, couleur, Accueil', b: `<p>Dans Réglages : thème clair ou sombre, couleur d’accent, et l’ordre des blocs de l’Accueil (masque ceux qui ne te servent pas).</p>`, go: ['settings', 'Ouvrir Réglages'] },
 ];
@@ -1772,9 +1773,9 @@ const FAQ = [
   ['Mes données sont-elles envoyées quelque part ?', 'Sans compte, non : tout reste dans ton téléphone. Si tu te connectes pour la synchronisation, une copie est gardée sur un serveur sécurisé en Europe, lisible seulement avec ton compte. Les fichiers de relevés bancaires ne sont jamais envoyés, et Boost ne se connecte jamais à ta banque.'],
   ...(SB.url && SB.key ? [['Comment avoir Boost sur mon iPhone et mon ordinateur ?', 'Avec Boost Pro : Réglages → Compte et synchronisation, puis connecte-toi avec le même e-mail sur chaque appareil. Tes données se mettent à jour toutes seules, même si tu as modifié des choses des deux côtés.']] : []),
   ['Comment annuler Boost Pro ?', NATIVE ? 'Réglages → Boost Pro → Gérer mon abonnement, au moins 24 h avant le renouvellement. Tu gardes Pro jusqu’à la fin de la période payée, et rien n’est effacé.' : 'Depuis ton espace client Lemon Squeezy (lien dans l’e-mail de ta commande). Tu gardes Pro jusqu’à la fin de la période payée, et rien n’est effacé.'],
-  ['Boost marche-t-il sans internet ?', 'Oui, une fois installé sur l’écran d’accueil. Internet sert seulement à récupérer les mises à jour.'],
-  ['Je ne vois pas la dernière nouveauté.', 'Ferme complètement Boost (balaye-le vers le haut dans le sélecteur d’apps) puis rouvre-le. La version est affichée en bas des Réglages.'],
-  ['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».'],
+  ['Boost marche-t-il sans internet ?', NATIVE ? 'Oui. Internet sert seulement à vérifier l’abonnement Boost Pro.' : 'Oui, une fois installé sur l’écran d’accueil. Internet sert seulement à récupérer les mises à jour.'],
+  ['Je ne vois pas la dernière nouveauté.', NATIVE ? 'Ouvre l’App Store, touche ta photo en haut à droite, puis mets Boost à jour.' : 'Ferme complètement Boost (balaye-le vers le haut dans le sélecteur d’apps) puis rouvre-le. La version est affichée en bas des Réglages.'],
+  ...(NATIVE ? [] : [['J’ai effacé Safari / mes données de navigation.', 'Ça peut effacer Boost. Restaure ta dernière sauvegarde : Réglages → « Restaurer depuis un fichier ».']]),
   ['Comment corriger ou supprimer une dépense ?', 'Dans Finances, touche la ligne de la dépense : tu peux la modifier ou la supprimer.'],
   ['Comment noter mon loyer ou mon salaire chaque mois ?', 'Finances → Paiements récurrents → « + Ajouter ». Indique le montant et le jour du prélèvement (par exemple le 5 du mois) : Boost l’ajoute tout seul ce jour-là, chaque mois, et le compte dans ta prévision. Touche un paiement pour changer son montant ou sa date, ou pour l’arrêter.'],
   ['Comment refaire une séance ou une dépense ?', 'Bouton + → « 🔁 Refaire » ajoute ta dernière séance aujourd’hui en un appui. Dans « Séance de sport », touche une séance récente pour tout remplir. Pour une dépense : touche-la dans Finances, puis « 📋 Dupliquer aujourd’hui ». Dans l’ajout rapide, les « Fréquents » marchent aussi.'],
@@ -1800,7 +1801,7 @@ function vHelp() {
   ${secs.length ? `<div class="help-h">Guide</div>${secs.map(h => `<details class="hs" id="h-${h.id}" ${q ? 'open' : ''}><summary><span class="em">${h.em}</span><div>${h.t}<small>${h.s}</small></div></summary><div class="hb">${h.b}${h.go ? `<button class="btn btn-g" data-act="help-go" data-v="${h.go[0]}" data-k="${h.go[2] || ''}">${h.go[1]} →</button>` : ''}</div></details>`).join('')}` : ''}
   ${faqs.length ? `<div class="help-h">Questions fréquentes</div>${faqs.map(([qq, a]) => `<details class="hs" ${q ? 'open' : ''}><summary><span class="em">💬</span><div>${qq}</div></summary><div class="hb"><p>${a}</p></div></details>`).join('')}` : ''}
   ${!secs.length && !faqs.length ? `<div class="card empty"><div class="big">🔍</div>Rien trouvé pour « ${esc(HQ)} ».</div>` : ''}
-  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v3.45 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
+  <p class="mut" style="font-size:12.5px;text-align:center;margin:22px 0 6px">Boost v4.0 · <button class="link" data-act="replay-onb" style="font-size:12.5px">Revoir l’accueil de démarrage</button> · <a class="link" href="${SITE}confidentialite.html" style="font-size:12.5px">Confidentialité</a> · <a class="link" href="${NATIVE ? APPLE_EULA : 'cgv.html'}" style="font-size:12.5px">${NATIVE ? 'Conditions d’utilisation' : 'Conditions de vente'}</a></p>`;
 }
 function openHelp(id) { go('help'); setTimeout(() => { const d = document.getElementById('h-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 80); }
 
@@ -2718,7 +2719,7 @@ const VIEWS = [['dashboard', 'Accueil', 'home'], ['bilan', 'Bilan', 'chart'], ['
 function renderNav() {
   $('#nav').innerHTML = `<div class="brand"><div class="logo">${ic('bolt')}</div>Boost</div>` +
     VIEWS.map(([k, l, i]) => `<button class="nav nav-${k} ${view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('') +
-    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v3.45</div>`;
+    `<div class="streak-box"><div class="fl">🔥</div><div><b>${lifeStreak()} jour${lifeStreak() > 1 ? 's' : ''}</b><span>Série en cours</span></div></div><div class="aside-foot">${signedIn() ? '☁️ Synchronisé · ' : 'Données sur cet appareil · '}v4.0</div>`;
 }
 const VIEW_DOM = { finances: 'dom-money', sport: 'dom-sport', habits: 'dom-habit' };
 // Accessibilité : relie chaque titre de champ à son champ (VoiceOver lit alors « Durée (min), champ… »)
@@ -2903,7 +2904,7 @@ function txList() {
   if (q) { const r = sums(shown); head = `<p class="tx-sum num">${shown.length ? `<b>${shown.length} opération${shown.length > 1 ? 's' : ''}</b> sur tous les mois${r.exp ? ` · <span class="out">${eur(r.exp, 2)} dépensés</span>` : ''}${r.inc ? ` · <span class="in">${eur(r.inc, 2)} reçus</span>` : ''}${shown.length > 300 ? ' · 300 plus récentes affichées' : ''}` : ''}</p>`; }
   return head + (shown.length ? Object.entries(groups).map(([d, ts]) => `<div class="tx-day">${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) !== cur ? { year: 'numeric' } : {}) })}</div>` + ts.map(t => {
       const col = t.type === 'in' ? '#22c55e' : (CATS_OUT[t.cat] || '#94a3b8');
-      return `<div class="tx" data-act="edit-tx" data-id="${t.id}"><div class="ico" style="background:${col}22;color:${col}">${esc(t.cat[0])}</div><div class="info"><b>${esc(t.label || t.cat)}${t.rec ? '<span class="rec-badge">AUTO</span>' : ''}</b><span>${esc(t.cat)}</span></div><div class="amt num ${t.type}">${t.type === 'in' ? '+' : '−'}${eur(t.amount, 2)}</div><button class="icon-btn" data-act="del-tx" data-id="${t.id}" title="Supprimer">${ic('x')}</button></div>`;
+      return `<div class="tx" data-act="edit-tx" data-id="${t.id}"><div class="ico" style="background:${col}22;color:color-mix(in srgb,${col} var(--icm),var(--txt))">${esc(t.cat[0])}</div><div class="info"><b>${esc(t.label || t.cat)}${t.rec ? '<span class="rec-badge">AUTO</span>' : ''}</b><span>${esc(t.cat)}</span></div><div class="amt num ${t.type}">${t.type === 'in' ? '+' : '−'}${eur(t.amount, 2)}</div><button class="icon-btn" data-act="del-tx" data-id="${t.id}" title="Supprimer">${ic('x')}</button></div>`;
     }).join('')).join('') : q ? `<div class="empty"><div class="big">🔎</div>Aucune transaction ne contient « ${esc(TQ.trim())} ».</div>` : `<div class="empty"><div class="big">💸</div>Aucune transaction pour ce mois.</div>`);
 }
 document.addEventListener('input', e => { if (e.target.id !== 'tx-q') return; TQ = e.target.value; const l = $('#tx-list'); if (l) { l.innerHTML = txList(); a11y(l); } });
@@ -2987,7 +2988,7 @@ function vBudget() {
     </div>
   </section>
   ${FM === curMonth() || S.recurring.length ? `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>🔁 Paiements récurrents</h3><button class="link" data-act="add-rec">+ Ajouter</button></div>
-    ${S.recurring.length ? [...S.recurring].sort((a, b) => recNext(a).localeCompare(recNext(b))).map(r => { const col = r.type === 'in' ? '#22c55e' : (CATS_OUT[r.cat] || '#94a3b8'), nx = recNext(r), soon = nx.slice(0, 7) === curMonth(); return `<div class="tx" data-act="edit-rec" data-id="${r.id}" role="button" tabindex="0" style="cursor:pointer" aria-label="Modifier ${esc(r.label || r.cat)}"><div class="ico" style="background:${col}22;color:${col}">${CAT_EM[r.cat] || esc(r.cat[0])}</div><div class="info"><b>${esc(r.label || r.cat)}</b><span>Le ${r.day === 1 ? '1er' : r.day} de chaque mois · ${soon ? `<b style="display:inline;color:var(--txt);font-weight:600">prochain le ${fdate(nx)}</b>` : `prochain le ${fdate(nx)}`}</span></div><div class="amt num ${r.type}">${r.type === 'in' ? '+' : '−'}${eur(r.amount, r.amount % 1 ? 2 : 0)}</div></div>`; }).join('')
+    ${S.recurring.length ? [...S.recurring].sort((a, b) => recNext(a).localeCompare(recNext(b))).map(r => { const col = r.type === 'in' ? '#22c55e' : (CATS_OUT[r.cat] || '#94a3b8'), nx = recNext(r), soon = nx.slice(0, 7) === curMonth(); return `<div class="tx" data-act="edit-rec" data-id="${r.id}" role="button" tabindex="0" style="cursor:pointer" aria-label="Modifier ${esc(r.label || r.cat)}"><div class="ico" style="background:${col}22;color:color-mix(in srgb,${col} var(--icm),var(--txt))">${CAT_EM[r.cat] || esc(r.cat[0])}</div><div class="info"><b>${esc(r.label || r.cat)}</b><span>Le ${r.day === 1 ? '1er' : r.day} de chaque mois · ${soon ? `<b style="display:inline;color:var(--txt);font-weight:600">prochain le ${fdate(nx)}</b>` : `prochain le ${fdate(nx)}`}</span></div><div class="amt num ${r.type}">${r.type === 'in' ? '+' : '−'}${eur(r.amount, r.amount % 1 ? 2 : 0)}</div></div>`; }).join('')
       : `<p class="mut" style="font-size:14px">Loyer, salaire, abonnements : note-les une fois avec leur date de prélèvement, Boost les ajoute tout seul chaque mois et les compte dans ta prévision.</p>`}</div>` : ''}
   <div class="card">
     <div class="card-h"><h3>Transactions</h3><div class="chips">${[['all', 'Tout'], ['out', 'Dépenses'], ['in', 'Revenus']].map(([k, l]) => `<button class="chip ${FF === k ? 'on' : ''}" data-act="ff" data-k="${k}">${l}</button>`).join('')}</div></div>
